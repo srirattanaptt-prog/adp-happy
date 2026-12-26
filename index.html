@@ -1549,23 +1549,53 @@
   /* =========================================================
      MATHEMATICAL CALCULATION ENGINE (DAY INDICES 0..10)
      ========================================================= */
+  function allocateProportional(items, target, getRoom) {
+    var totalRoom = 0;
+    items.forEach(function(it) { totalRoom += getRoom(it); });
+    if (target <= 0 || totalRoom <= 0) {
+      return items.map(function() { return 0; });
+    }
+    var cappedTarget = Math.min(target, totalRoom);
+    var allocated = 0;
+    var shares = items.map(function(it) {
+      var room = getRoom(it);
+      var sh = Math.min(room, Math.floor(cappedTarget * (room / totalRoom)));
+      allocated += sh;
+      return sh;
+    });
+    var rem = cappedTarget - allocated;
+    for (var k = 0; k < items.length && rem > 0; k++) {
+      var avail = getRoom(items[k]) - shares[k];
+      if (avail > 0) {
+        var add = Math.min(avail, rem);
+        shares[k] += add;
+        rem -= add;
+      }
+    }
+    return shares;
+  }
+
   function calculateProduct(data, meta, dateIdx, settings) {
     var daily = Math.max(0, Number(data.avgDaily) || 0);
     var cap = Math.max(0, Number(data.capacity) || 0);
     var stockStart = Math.max(0, Number(data.stock) || 0);
 
-    if (daily <= 0) {
+    if (daily <= 0 || cap <= 0) {
+      var idleLoss30 = (dateIdx <= 4) ? Math.max(0, Math.round(stockStart)) : 0;
+      var idleGain6 = Math.max(0, Math.round(stockStart));
       return {
         orderPre29: 0, order29: 0, order30_31: 0, order1_3: 0, order4: 0, order5: 0,
         stockEnd28: stockStart, stockEnd29: stockStart, stockEnd31: stockStart,
         stockEnd3: stockStart, stockEnd4: stockStart, stockEnd5: stockStart,
+        maxTankTarget: 0, cap: cap,
         promoDaily: 0, full5DayPromo: 0, fullP1Est: 0, fullP2Est: 0, stockLossSaved: 0,
-        stockLoss30: 0, stockGain6: 0, maxShiftTo31: 0, pullForward30_31: 0,
-        morningSpace5: Math.max(0, cap - stockStart), warnUllage5: false
+        stockLoss30: idleLoss30, stockGain6: idleGain6, maxShiftTo31: 0, pullForward30_31: 0,
+        morningSpace5: Math.max(0, Math.round(cap - stockStart)), warnUllage5: false, exceedCap5: false
       };
     }
 
-    var safetyStock = Math.round(daily * settings.safetyDays);
+    var maxTankTarget = Math.round(cap * (settings.stockUpPct / 100));
+    var safetyStock = Math.min(Math.round(daily * settings.safetyDays), maxTankTarget);
     var promoDaily = meta.promoEligible ? Math.round(daily * (1 + settings.growthPct / 100)) : daily;
 
     var orderPre29 = 0, stockEnd28 = stockStart;
@@ -1583,7 +1613,6 @@
     }
 
     var order30_31 = 0, stockEnd31 = stockStart;
-    var pullForward30_31 = 0;
     if (dateIdx <= 5) {
       var days30_31 = 6 - Math.max(dateIdx, 4);
       var stockIn30 = (dateIdx >= 4 ? stockStart : stockEnd29);
@@ -1600,8 +1629,8 @@
       order1_3 = Math.max(0, Math.round(safetyStock + demand1_3 - stockIn1));
       stockEnd3 = stockIn1 + order1_3 - demand1_3;
     }
-    var maxTarget31 = Math.round(cap * (settings.stockUpPct / 100));
-    var room31 = (dateIdx <= 5 && meta.promoEligible) ? Math.max(0, Math.round(maxTarget31 - stockEnd31)) : 0;
+
+    var room31 = (dateIdx <= 5 && meta.promoEligible) ? Math.max(0, Math.round(maxTankTarget - stockEnd31)) : 0;
     var maxShiftTo31 = (dateIdx <= 5 && meta.promoEligible) ? Math.min(room31, order1_3) : 0;
 
     var order4 = 0, stockEnd4 = stockStart;
@@ -1612,15 +1641,38 @@
     }
 
     var stockIn5 = (dateIdx === 10 ? stockStart : stockEnd4);
-    var targetStock = Math.round(cap * (settings.stockUpPct / 100));
-    var order5 = Math.max(0, Math.round(targetStock + daily - stockIn5));
+    var order5 = Math.max(0, Math.round(maxTankTarget + daily - stockIn5));
     var stockEnd5 = stockIn5 + order5 - daily;
     var morningSpace5 = Math.max(0, Math.round(cap - stockIn5));
     var warnUllage5 = (order5 > 0 && cap > 0 && order5 > morningSpace5);
+    var exceedCap5 = (order5 > 0 && cap > 0 && order5 > cap);
 
-    var fullP1Est = (dateIdx <= 3) ? (order29 + order30_31) : (daily + promoDaily * 2 + pullForward30_31);
-    var fullP2Est = (dateIdx <= 6) ? order1_3 : (promoDaily * 3);
-    var stockLossSaved = (dateIdx <= 3) ? promoDaily : 0;
+    // Continuous full-period estimates across all stockDateIdx (0..10)
+    var fullP1Est;
+    if (dateIdx <= 3) {
+      fullP1Est = order29 + order30_31;
+    } else if (dateIdx === 4) {
+      fullP1Est = daily + order30_31;
+    } else if (dateIdx === 5) {
+      fullP1Est = daily + promoDaily + order30_31;
+    } else if (dateIdx === 6) {
+      fullP1Est = daily + promoDaily * 2 + Math.max(0, Math.round(stockStart - safetyStock));
+    } else {
+      fullP1Est = daily + promoDaily * 2;
+    }
+
+    var fullP2Est;
+    if (dateIdx <= 6) {
+      fullP2Est = order1_3;
+    } else if (dateIdx === 7) {
+      fullP2Est = promoDaily + order1_3;
+    } else if (dateIdx === 8) {
+      fullP2Est = promoDaily * 2 + order1_3;
+    } else {
+      fullP2Est = promoDaily * 3;
+    }
+
+    var stockLossSaved = (dateIdx <= 3) ? Math.min(order30_31, promoDaily) : 0;
     var stockLoss30 = (dateIdx <= 3) ? Math.max(0, Math.round(stockEnd29)) : (dateIdx === 4 ? Math.max(0, Math.round(stockStart)) : 0);
     var stockGain6 = Math.max(0, Math.round(stockEnd5));
 
@@ -1629,10 +1681,11 @@
       order1_3: order1_3, order4: order4, order5: order5,
       stockEnd28: stockEnd28, stockEnd29: stockEnd29, stockEnd31: stockEnd31,
       stockEnd3: stockEnd3, stockEnd4: stockEnd4, stockEnd5: stockEnd5,
+      maxTankTarget: maxTankTarget, cap: cap,
       promoDaily: promoDaily, full5DayPromo: promoDaily * 5,
       fullP1Est: fullP1Est, fullP2Est: fullP2Est, stockLossSaved: stockLossSaved,
       stockLoss30: stockLoss30, stockGain6: stockGain6, maxShiftTo31: maxShiftTo31, pullForward30_31: 0,
-      morningSpace5: morningSpace5, warnUllage5: warnUllage5
+      morningSpace5: morningSpace5, warnUllage5: warnUllage5, exceedCap5: exceedCap5
     };
   }
 
@@ -1655,46 +1708,99 @@
       rows.push({ meta: meta, data: data, calc: calc });
     });
 
-    // Station-level Quota Optimizer: shift excess Period 2 (1-3 Jan) volume into unused Period 1 (30-31 Dec) cap
-    // Maximizes total 0.80 THB/L depot discount across both 60% and 40% caps without starving Period 2
-    var totalPullForward = 0;
+    // Precompute POS eligible discount ceiling so optimizer never triggers OR clawback
+    var regRows = rows.filter(function(item) { return item.meta.promoEligible; });
+    var preFull5DayPromoReg = 0;
+    regRows.forEach(function(item) { preFull5DayPromoReg += item.calc.full5DayPromo; });
+    var preEligSales = Math.round(preFull5DayPromoReg * (settings.eligiblePct / 100));
+    var maxUsefulDepotVol = Math.floor((preEligSales * 1.00) / 0.80);
+
+    // 3-Step Station-Level Quota Optimizer (LP-exact under tank capacity & no-clawback bounds)
+    // Step A (dateIdx <= 5): Shift excess Period 2 (1-3 Jan) volume into unused Cap 1 (30-31 Dec)
     if (dateIdx <= 5) {
-      var baseP1Reg = 0, baseP2Reg = 0, totalMaxShift = 0;
-      rows.forEach(function(item) {
-        if (!item.meta.promoEligible) return;
+      var baseP1Reg = 0, baseP2Reg = 0;
+      regRows.forEach(function(item) {
         baseP1Reg += item.calc.fullP1Est;
         baseP2Reg += item.calc.fullP2Est;
-        totalMaxShift += item.calc.maxShiftTo31;
       });
-      var unusedCap1 = Math.max(0, st.capP1 - baseP1Reg);
+      var unusedCap1A = Math.max(0, st.capP1 - baseP1Reg);
       var excessOverCap2 = Math.max(0, baseP2Reg - st.capP2);
-      var targetShift = Math.min(unusedCap1, excessOverCap2, totalMaxShift);
-      if (targetShift > 0 && totalMaxShift > 0) {
-        var allocated = 0;
-        var shiftItems = rows.filter(function(item) { return item.meta.promoEligible && item.calc.maxShiftTo31 > 0; });
-        shiftItems.forEach(function(item) {
-          var share = Math.min(item.calc.maxShiftTo31, Math.floor(targetShift * (item.calc.maxShiftTo31 / totalMaxShift)));
-          item.calc.pullForward30_31 = share;
-          allocated += share;
-        });
-        var rem = targetShift - allocated;
-        for (var k = 0; k < shiftItems.length && rem > 0; k++) {
-          var avail = shiftItems[k].calc.maxShiftTo31 - shiftItems[k].calc.pullForward30_31;
-          if (avail > 0) {
-            var add = Math.min(avail, rem);
-            shiftItems[k].calc.pullForward30_31 += add;
-            rem -= add;
-          }
-        }
-        shiftItems.forEach(function(item) {
-          var sh = item.calc.pullForward30_31;
+      var targetA = Math.min(unusedCap1A, excessOverCap2);
+      if (targetA > 0) {
+        var shiftItemsA = regRows.filter(function(item) { return item.calc.maxShiftTo31 > 0; });
+        var sharesA = allocateProportional(shiftItemsA, targetA, function(it) { return it.calc.maxShiftTo31; });
+        shiftItemsA.forEach(function(item, i) {
+          var sh = sharesA[i];
           if (sh > 0) {
             item.calc.order30_31 += sh;
             item.calc.stockEnd31 += sh;
             item.calc.order1_3 -= sh;
             item.calc.fullP1Est += sh;
             item.calc.fullP2Est -= sh;
-            totalPullForward += sh;
+            item.calc.pullForward30_31 += sh;
+          }
+        });
+      }
+    }
+
+    // Step B (dateIdx <= 8): Pull 4 Jan lean demand into unused Cap 2 (1-3 Jan) without exceeding break-even
+    if (dateIdx <= 8) {
+      var curP1B = 0, curP2B = 0;
+      regRows.forEach(function(item) {
+        curP1B += item.calc.fullP1Est;
+        curP2B += item.calc.fullP2Est;
+      });
+      var curInCapB = Math.min(curP1B, st.capP1) + Math.min(curP2B, st.capP2);
+      var needMoreDepotB = Math.max(0, maxUsefulDepotVol - curInCapB);
+      var unusedCap2B = Math.max(0, st.capP2 - curP2B);
+      var targetB = Math.min(unusedCap2B, needMoreDepotB);
+      if (targetB > 0) {
+        var getRoomB = function(it) {
+          var r3 = Math.max(0, Math.round(it.calc.maxTankTarget - it.calc.stockEnd3));
+          return Math.min(r3, it.calc.order4);
+        };
+        var shiftItemsB = regRows.filter(function(it) { return getRoomB(it) > 0; });
+        var sharesB = allocateProportional(shiftItemsB, targetB, getRoomB);
+        shiftItemsB.forEach(function(item, i) {
+          var sh = sharesB[i];
+          if (sh > 0) {
+            item.calc.order1_3 += sh;
+            item.calc.stockEnd3 += sh;
+            item.calc.order4 -= sh;
+            item.calc.fullP2Est += sh;
+          }
+        });
+      }
+    }
+
+    // Step C (dateIdx <= 5): Pull remaining 4 Jan demand into unused Cap 1 (30-31 Dec) when Cap 2 is full
+    if (dateIdx <= 5) {
+      var curP1C = 0, curP2C = 0;
+      regRows.forEach(function(item) {
+        curP1C += item.calc.fullP1Est;
+        curP2C += item.calc.fullP2Est;
+      });
+      var curInCapC = Math.min(curP1C, st.capP1) + Math.min(curP2C, st.capP2);
+      var needMoreDepotC = Math.max(0, maxUsefulDepotVol - curInCapC);
+      var unusedCap1C = Math.max(0, st.capP1 - curP1C);
+      var targetC = Math.min(unusedCap1C, needMoreDepotC);
+      if (targetC > 0) {
+        var getRoomC = function(it) {
+          var r31 = Math.max(0, Math.round(it.calc.maxTankTarget - it.calc.stockEnd31));
+          var r3 = Math.max(0, Math.round(it.calc.maxTankTarget - it.calc.stockEnd3));
+          return Math.min(r31, r3, it.calc.order4);
+        };
+        var shiftItemsC = regRows.filter(function(it) { return getRoomC(it) > 0; });
+        var sharesC = allocateProportional(shiftItemsC, targetC, getRoomC);
+        shiftItemsC.forEach(function(item, i) {
+          var sh = sharesC[i];
+          if (sh > 0) {
+            item.calc.order30_31 += sh;
+            item.calc.stockEnd31 += sh;
+            item.calc.stockEnd3 += sh;
+            item.calc.order4 -= sh;
+            item.calc.fullP1Est += sh;
+            item.calc.pullForward30_31 += sh;
           }
         });
       }
@@ -1704,6 +1810,9 @@
       var meta = item.meta;
       var data = item.data;
       var calc = item.calc;
+
+      // Recompute actual stockLossSaved after optimizer adjustments
+      calc.stockLossSaved = (dateIdx <= 3) ? Math.min(calc.order30_31, calc.promoDaily) : 0;
 
       if (calc.warnUllage5) {
         ullageWarnList.push(meta.name);
@@ -1768,6 +1877,7 @@
       cappedDepotVol: cappedDepotVol,
       depotDiscount: depotDiscount,
       grossDiff: grossDiff,
+      grossClawbackNeg: grossDiff < 0 ? Math.abs(grossDiff) : 0,
       exVat: exVat,
       wht: wht,
       netRefund: netRefund
@@ -1781,7 +1891,7 @@
       sumP1: 0, sumP2: 0,
       pre29: 0, d29: 0, d30_31: 0, p2: 0, d4: 0, d5: 0,
       eligSales: 0, posDiscount: 0, cappedDepotVol: 0, depotDiscount: 0,
-      grossDiff: 0, exVat: 0, wht: 0, netRefund: 0,
+      grossDiff: 0, grossClawbackNeg: 0, exVat: 0, wht: 0, netRefund: 0,
       hasPremium: false, ullageWarnList: [],
       snap: { stockStart: 0, stockEnd28: 0, stockEnd29: 0, stockEnd31: 0, stockEnd3: 0, stockEnd4: 0, stockEnd5: 0, stockLossSaved: 0, stockLoss30: 0, stockGain6: 0 }
     };
@@ -1807,6 +1917,7 @@
       agg.cappedDepotVol += r.cappedDepotVol;
       agg.depotDiscount += r.depotDiscount;
       agg.grossDiff += r.grossDiff;
+      agg.grossClawbackNeg += r.grossClawbackNeg;
       agg.exVat += r.exVat;
       agg.wht += r.wht;
       agg.netRefund += r.netRefund;
@@ -1978,7 +2089,9 @@
     if (calc.order5 <= 0) return '<span class="val-muted">—</span>';
     var warnHtml = '';
     if (calc.warnUllage5) {
-      var tip = 'พื้นที่ว่างเช้า 5 ม.ค. เหลือประมาณ ' + fmtInt(calc.morningSpace5) + ' ล. แนะนำให้ลงรอบบ่าย/เย็น หรือแบ่งลง 2 เที่ยวเพื่อป้องกันล้นหลุม';
+      var tip = calc.exceedCap5
+        ? 'ยอดสั่งตุนเกินความจุหลุมทั้งใบ (' + fmtInt(calc.cap) + ' ล.) ต้องแบ่งลงอย่างน้อย 2 เที่ยว (เช้า + บ่าย/เย็น)'
+        : 'พื้นที่ว่างเช้า 5 ม.ค. เหลือประมาณ ' + fmtInt(calc.morningSpace5) + ' ล. แนะนำให้ลงรอบบ่าย/เย็น หรือแบ่งลง 2 เที่ยวเพื่อป้องกันล้นหลุม';
       warnHtml = '<span class="ullage-warn" title="' + escHtml(tip) + '">⚠</span>';
     }
     return '<span class="val-emerald">' + fmtInt(calc.order5) + '</span>' + warnHtml;
@@ -2130,6 +2243,9 @@
         '<div class="dt-row"><span>ฐานไม่รวม VAT (÷ 1.07' + (isGroup ? ' เฉพาะสถานีได้คืน' : '') + ')</span><span class="dt-val">฿' + fmtInt(data.exVat) + '</span></div>' +
         '<div class="dt-row"><span>หักภาษี ณ ที่จ่าย 3%</span><span class="dt-val amber">-฿' + fmtInt(data.wht) + '</span></div>';
     }
+    if (isGroup && data.grossClawbackNeg > 0 && data.exVat > 0) {
+      html += '<div class="dt-row"><span>ยอดหักคืนหน้าตั๋ว (สถานีได้รับเกิน)</span><span class="dt-val amber">-฿' + fmtInt(data.grossClawbackNeg) + '</span></div>';
+    }
 
     html += '<div class="dt-sep"></div>';
     if (data.netRefund >= 0) {
@@ -2137,9 +2253,17 @@
     } else {
       html += '<div class="dt-row dt-summary"><span>ยอดหักคืนผ่านส่วนลดหน้าตั๋ว' + (isGroup ? ' (รวมรายสถานี)' : '') + '</span><span class="dt-val amber">-฿' + fmtInt(Math.abs(data.netRefund)) + '</span></div>';
     }
+
+    var loss30Html = idx >= 5
+      ? '<span class="dt-val">— (ผ่านมาแล้ว)</span>'
+      : '<span class="dt-val amber">' + (data.snap.stockLoss30 > 0 ? '-฿' + fmtInt(data.snap.stockLoss30) : '฿0') + '</span>';
     html += '<div class="dt-sep"></div>' +
-      '<div class="dt-row"><span>ขาดทุนค้างถัง 30 ธ.ค. (น้ำมันลง 1 บ./ล.)</span><span class="dt-val amber">' + (data.snap.stockLoss30 > 0 ? '-฿' + fmtInt(data.snap.stockLoss30) : '฿0') + '</span></div>' +
-      '<div class="dt-row"><span>กำไรค้างถัง 6 ม.ค. (น้ำมันขึ้น 1 บ./ล.)</span><span class="dt-val emerald">+฿' + fmtInt(data.snap.stockGain6) + '</span></div>';
+      '<div class="dt-row"><span>ขาดทุนค้างถัง 30 ธ.ค. (ราคาเนื้อน้ำมันลง 1 บ./ล.)</span>' + loss30Html + '</div>' +
+      '<div class="dt-row"><span>กำไรค้างถัง 6 ม.ค. (ราคาเนื้อน้ำมันขึ้น 1 บ./ล.)</span><span class="dt-val emerald">+฿' + fmtInt(data.snap.stockGain6) + '</span></div>';
+    if (idx <= 4) {
+      var netStockPL = data.snap.stockGain6 - data.snap.stockLoss30;
+      html += '<div class="dt-row dt-summary"><span>กำไร/ขาดทุนสต็อกสุทธิ (6 ม.ค. − 30 ธ.ค.)</span><span class="dt-val ' + (netStockPL >= 0 ? 'emerald' : 'amber') + '">' + (netStockPL >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(netStockPL)) + '</span></div>';
+    }
     elDetailsLiveTable.innerHTML = html;
   }
 
@@ -2248,7 +2372,7 @@
     var s = state.settings;
     var isGroup = state.activeView === 'GROUP';
     var titleStr, pre29, d29, d30_31, p2, d4, d5, p1Reg, p2Reg, cap1, cap2;
-    var stockLossSaved, netSettle, eligVol, posDisc, capVol, depotDisc, diff, exVat, wht;
+    var stockLossSaved, netSettle, eligVol, posDisc, capVol, depotDisc, diff, grossClawbackNeg, exVat, wht;
     var hasPrem, ullageWarnList, snap;
 
     if (isGroup) {
@@ -2259,7 +2383,7 @@
       p1Reg = g.sumP1; p2Reg = g.sumP2; cap1 = g.sumCap1; cap2 = g.sumCap2;
       stockLossSaved = g.snap.stockLossSaved;
       eligVol = g.eligSales; posDisc = g.posDiscount; capVol = g.cappedDepotVol; depotDisc = g.depotDiscount;
-      diff = g.grossDiff; exVat = g.exVat; wht = g.wht; netSettle = g.netRefund;
+      diff = g.grossDiff; grossClawbackNeg = g.grossClawbackNeg; exVat = g.exVat; wht = g.wht; netSettle = g.netRefund;
       snap = g.snap;
     } else {
       var st = getActiveStation();
@@ -2273,7 +2397,7 @@
       stockLossSaved = r.snap.stockLossSaved;
       eligVol = r.eligSales; posDisc = r.posDiscount;
       capVol = r.cappedDepotVol; depotDisc = r.depotDiscount;
-      diff = r.grossDiff; exVat = r.exVat; wht = r.wht; netSettle = r.netRefund;
+      diff = r.grossDiff; grossClawbackNeg = r.grossClawbackNeg; exVat = r.exVat; wht = r.wht; netSettle = r.netRefund;
       snap = r.snap;
     }
 
@@ -2326,6 +2450,9 @@
       settleFormula += '\n• ExVAT (÷ 1.07' + (isGroup ? ' รายสถานี' : '') + ') = ฿' + fmtInt(exVat) +
         '\n• WHT_3% = -฿' + fmtInt(wht);
     }
+    if (isGroup && grossClawbackNeg > 0 && exVat > 0) {
+      settleFormula += '\n• หักคืนหน้าตั๋ว (สถานีได้รับเกิน) = -฿' + fmtInt(grossClawbackNeg);
+    }
     settleFormula += '\n• ยอดเคลียร์สุทธิ' + (isGroup ? ' (รวมรายสถานี)' : '') + ' = ' + (netSettle >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(netSettle));
 
     var html =
@@ -2344,7 +2471,7 @@
         takeaway: 'สั่งพอขายเฉพาะวันที่ 29 แล้วเลื่อนยอดวันที่ 30 ไปลงหลังลดราคา',
         valHtml: fmtVal(d29, idx > 3),
         rationale: 'แม้โควตาส่วนลดหน้าคลัง 0.80 บ./ล. จะเริ่มตั้งแต่ 00.01 น. วันที่ 29 ธ.ค. แต่ไม่ควรตุนเต็มหลุมในวันนี้ เพราะราคาน้ำมันจะปรับลดลง 1 บาทในวันที่ 30 ธ.ค. ระบบจึงสั่งเฉพาะพอขายวันที่ 29 ธ.ค. วันเดียว และใช้ Safety Stock เป็นกันชนเช้าวันที่ 30 ธ.ค.',
-        formula: 'Order_29 = max(0, SafetyStock + Daily − StockEnd_28)\n• ขาดทุนค้างถังเช้า 30 ธ.ค. (น้ำมันลง 1 บ./ล.): -฿' + fmtInt(snap.stockLoss30) + '\n• เลื่อนยอดขายวันที่ 30 ไปลงหลังลดราคา ประหยัด ≈ ฿' + fmtInt(stockLossSaved),
+        formula: 'Order_29 = max(0, SafetyStock + Daily − StockEnd_28)\n• ขาดทุนค้างถังเช้า 30 ธ.ค. (ราคาเนื้อน้ำมันลง 1 บ./ล.): ' + (idx >= 5 ? '— (ผ่านมาแล้ว)' : '-฿' + fmtInt(snap.stockLoss30)) + '\n• เลื่อนยอดขายวันที่ 30 ไปลงหลังลดราคา ประหยัด ≈ ฿' + fmtInt(stockLossSaved),
         note: idx <= 3 && stockLossSaved > 0 ? 'การแบ่งรอบลง (Split-Order) ช่วยประหยัดต้นทุนจาก Stock Loss ได้ประมาณ ฿' + fmtInt(stockLossSaved) : ''
       }) +
       buildStage({
@@ -2354,7 +2481,7 @@
         valHtml: fmtVal(d30_31, idx > 5),
         capTag: overP1 > 0 ? '<div class="tl-cap-tag"><span class="tl-cap-dot"></span>เกินโควตา ' + fmtInt(overP1) + ' ล.</div>' : '',
         rationale: 'จังหวะที่คุ้มค่าที่สุดของช่วงโปรโมชัน ได้รับทั้งต้นทุนเนื้อน้ำมันที่ปรับลดลง 1 บาท/ลิตร และส่วนลดหน้าคลัง 0.80 บาท/ลิตร พร้อมกัน รองรับยอดขายช่วงโปรฯ ที่เติบโต +' + s.growthPct + '%',
-        formula: 'PromoDaily = round(Daily × (1 + ' + s.growthPct + '%))\nPullForward = min(โควตาช่วง 1 คงเหลือ, ส่วนเกินโควตาช่วง 2, พื้นที่หลุมรับได้)\nOrder_30_31 = max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_29) + PullForward\n• เทียบโควตาช่วง 1 (เกรดมาตรฐาน): ' + fmtInt(p1Reg) + ' / ' + fmtInt(cap1) + ' ล. (' + p1Pct + '%)',
+        formula: 'PromoDaily = round(Daily × (1 + ' + s.growthPct + '%))\nPullForward = ดึงส่วนเกินช่วง 2 และยอด 4 ม.ค. เข้าโควตาช่วง 1 ที่เหลือ (ไม่เกินเพดานหลุมและจุดคุ้มทุน POS)\nOrder_30_31 = max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_29) + PullForward\n• เทียบโควตาช่วง 1 (เกรดมาตรฐาน): ' + fmtInt(p1Reg) + ' / ' + fmtInt(cap1) + ' ล. (' + p1Pct + '%)',
         note: overP1 > 0 ? 'คำเตือน: ยอดสั่งซื้อเกรดมาตรฐานช่วง 1 เกินโควตา ' + fmtInt(overP1) + ' ลิตร ส่วนเกินไม่ได้รับส่วนลด 0.80 บ./ล. (เสียโอกาส ฿' + fmtInt(Math.round(overP1 * 0.8)) + ')' : premNote,
         noteWarn: overP1 > 0
       }) +
@@ -2385,7 +2512,7 @@
         valHtml: fmtVal(d5, false, 'emerald'),
         capTag: ullageWarnList.length > 0 ? '<div class="tl-cap-tag"><span class="tl-cap-dot"></span>ระวังลงรอบเช้า</div>' : '',
         rationale: 'เนื่องจากราคาน้ำมันมีกำหนดปรับขึ้นในวันที่ 6 ม.ค. ระบบจึงคำนวณยอดสั่งตุนให้ระดับน้ำมันสิ้นวันที่ 5 ม.ค. เต็มที่ ' + s.stockUpPct + '% ของความจุหลุม เพื่อสร้างกำไรส่วนต่างสต็อก (Stock Gain) สูงสุดอย่างปลอดภัยไม่ล้นถัง',
-        formula: 'Target = round(Capacity × ' + (s.stockUpPct / 100).toFixed(2) + ')\nOrder_5 = max(0, Target + Daily − StockEnd_4Jan)\n• คาดการณ์สต็อกสิ้น 5 ม.ค.: ' + fmtInt(snap.stockEnd5) + ' ล.\n• กำไรค้างถังเช้า 6 ม.ค. (น้ำมันขึ้น 1 บ./ล.): +฿' + fmtInt(snap.stockGain6),
+        formula: 'Target = round(Capacity × ' + (s.stockUpPct / 100).toFixed(2) + ')\nOrder_5 = max(0, Target + Daily − StockEnd_4Jan)\n• คาดการณ์สต็อกสิ้น 5 ม.ค.: ' + fmtInt(snap.stockEnd5) + ' ล.\n• กำไรค้างถังเช้า 6 ม.ค. (ราคาเนื้อน้ำมันขึ้น 1 บ./ล.): +฿' + fmtInt(snap.stockGain6) + (idx <= 4 ? '\n• กำไร/ขาดทุนสต็อกสุทธิ (6 ม.ค. − 30 ธ.ค.): ' + ((snap.stockGain6 - snap.stockLoss30) >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(snap.stockGain6 - snap.stockLoss30)) : ''),
         note: ullageNote,
         noteWarn: ullageWarnList.length > 0
       }) +
