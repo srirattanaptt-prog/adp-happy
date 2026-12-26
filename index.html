@@ -2445,25 +2445,18 @@
       '</details>';
     }
 
-    var settleFormula = 'Diff = (Promo5Day_Reg × ' + s.eligiblePct + '% × 1.00) − (InCapVol_Reg × 0.80)
-' +
-      '• ส่วนลด POS (' + fmtInt(eligVol) + ' ล.): ฿' + fmtInt(posDisc) + '
-' +
-      '• ส่วนลดหน้าคลัง (' + fmtInt(capVol) + ' ล.): -฿' + fmtInt(depotDisc) + '
-' +
+    var settleFormula = 'Diff = (Promo5Day_Reg × ' + s.eligiblePct + '% × 1.00) − (InCapVol_Reg × 0.80)\n' +
+      '• ส่วนลด POS (' + fmtInt(eligVol) + ' ล.): ฿' + fmtInt(posDisc) + '\n' +
+      '• ส่วนลดหน้าคลัง (' + fmtInt(capVol) + ' ล.): -฿' + fmtInt(depotDisc) + '\n' +
       '• ส่วนต่างรวม VAT: ' + (diff >= 0 ? '฿' : '-฿') + fmtInt(Math.abs(diff));
     if (exVat > 0 || (!isGroup && diff >= 0)) {
-      settleFormula += '
-• ExVAT (× 0.9346' + (isGroup ? ' รายสถานี' : '') + ') = ฿' + fmtInt(exVat) +
-        '
-• WHT_3% = -฿' + fmtInt(wht);
+      settleFormula += '\n• ExVAT (× 0.9346' + (isGroup ? ' รายสถานี' : '') + ') = ฿' + fmtInt(exVat) +
+        '\n• WHT_3% = -฿' + fmtInt(wht);
     }
     if (isGroup && grossClawbackNeg > 0 && exVat > 0) {
-      settleFormula += '
-• หักคืนหน้าตั๋ว (สถานีได้รับเกิน) = -฿' + fmtInt(grossClawbackNeg);
+      settleFormula += '\n• หักคืนหน้าตั๋ว (สถานีได้รับเกิน) = -฿' + fmtInt(grossClawbackNeg);
     }
-    settleFormula += '
-• ยอดเคลียร์สุทธิ' + (isGroup ? ' (รวมรายสถานี)' : '') + ' = ' + (netSettle >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(netSettle));
+    settleFormula += '\n• ยอดเคลียร์สุทธิ' + (isGroup ? ' (รวมรายสถานี)' : '') + ' = ' + (netSettle >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(netSettle));
 
     var html =
       buildStage({
@@ -2472,9 +2465,7 @@
         takeaway: 'ระบายน้ำมันที่ยังไม่ได้ส่วนลดหน้าคลังให้เหลือจุดปลอดภัยก่อนวันที่ 29',
         valHtml: fmtVal(pre29, idx > 2),
         rationale: 'ก่อนวันที่ 29 ธ.ค. ยังไม่ได้รับส่วนลดหน้าคลัง 0.80 บ./ลิตร จึงควรระบายสต็อกลงมาอยู่ที่จุดปลอดภัย (Safety Stock) เพื่อเปิดพื้นที่หลุมให้ซื้อในช่วง 29 ธ.ค.–3 ม.ค. ได้เต็มโควตาและรับกระแสเงินสดส่วนลดหน้าคลังทันที',
-        formula: 'SafetyStock = min(round(Daily × ' + s.safetyDays + ' วัน), MaxTank)
-Order_Pre29 = max(0, SafetyStock + Demand_Pre29 − Stock_Start)
-• สต็อกเริ่มต้น: ' + fmtInt(snap.stockStart) + ' ล. | คาดการณ์สิ้น 28 ธ.ค.: ' + fmtInt(snap.stockEnd28) + ' ล.',
+        formula: 'SafetyStock = min(round(Daily × ' + s.safetyDays + ' วัน), MaxTank)\nOrder_Pre29 = max(0, SafetyStock + Demand_Pre29 − Stock_Start)\n• สต็อกเริ่มต้น: ' + fmtInt(snap.stockStart) + ' ล. | คาดการณ์สิ้น 28 ธ.ค.: ' + fmtInt(snap.stockEnd28) + ' ล.',
         note: 'หลุมที่ยอดขายเฉลี่ย/วัน = 0 หรือความจุหลุม = 0 จะไม่ถูกสั่งซื้ออัตโนมัติ (แสดงเป็น —)'
       }) +
       buildStage({
@@ -2483,8 +2474,7 @@ Order_Pre29 = max(0, SafetyStock + Demand_Pre29 − Stock_Start)
         takeaway: 'เริ่มสิทธิ์หน้าคลัง 00.01 น. ต้นทุนเท่าวันที่ 30–31 ธ.ค. (ไม่มีราคาป้ายลง)',
         valHtml: fmtVal(d29, idx > 3),
         rationale: 'ส่วนลดหน้าคลัง 0.80 บ./ลิตร สำหรับเกรดมาตรฐานเริ่มมีผลตั้งแต่ 00.01 น. วันที่ 29 ธ.ค. 69 โดยไม่มีการปรับราคาเนื้อน้ำมันในวันที่ 30 ธ.ค. จึงสามารถลงเติมรองรับการขายและเตรียมหลุมรับช่วงโปรฯ ได้ทันที',
-        formula: 'Order_29 = max(0, SafetyStock + Daily − StockEnd_28)
-• คาดการณ์สต็อกสิ้น 29 ธ.ค.: ' + fmtInt(snap.stockEnd29) + ' ล.',
+        formula: 'Order_29 = max(0, SafetyStock + Daily − StockEnd_28)\n• คาดการณ์สต็อกสิ้น 29 ธ.ค.: ' + fmtInt(snap.stockEnd29) + ' ล.',
         note: 'ยอดซื้อวันที่ 29 ธ.ค. นับรวมอยู่ในโควตาช่วงที่ 1 (29–31 ธ.ค. 60%) ร่วมกับวันที่ 30–31 ธ.ค.'
       }) +
       buildStage({
@@ -2494,10 +2484,7 @@ Order_Pre29 = max(0, SafetyStock + Demand_Pre29 − Stock_Start)
         valHtml: fmtVal(d30_31, idx > 5),
         capTag: overP1 > 0 ? '<div class="tl-cap-tag"><span class="tl-cap-dot"></span>เกินโควตา ' + fmtInt(overP1) + ' ล.</div>' : '',
         rationale: 'ช่วงโปรโมชัน POS ลด 1.00 บ./ลิตร (เติบโต +' + s.growthPct + '%) ระบบ Optimizer จะดึงยอดส่วนเกินช่วง 2 และยอดขายหลังโปรฯ (4–5 ม.ค.) มาเติมโควตาช่วง 1 ที่เหลืออยู่ ภายใต้เพดานหลุม ' + s.stockUpPct + '% และไม่เกินจุดคุ้มทุน POS เพื่อรับส่วนลดหน้าคลัง 0.80 บ./ลิตร ทันทีให้มากที่สุด',
-        formula: 'PromoDaily = round(Daily × (1 + ' + s.growthPct + '%))
-PullForward = ดึงส่วนเกินช่วง 2 และยอด 4–5 ม.ค. เข้าโควตาช่วง 1 ที่เหลือ (ไม่เกินเพดานหลุมและจุดคุ้มทุน POS)
-Order_30_31 = max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_29) + PullForward
-• เทียบโควตาช่วง 1 (เกรดมาตรฐาน): ' + fmtInt(p1Reg) + ' / ' + fmtInt(cap1) + ' ล. (' + p1Pct + '%)',
+        formula: 'PromoDaily = round(Daily × (1 + ' + s.growthPct + '%))\nPullForward = ดึงส่วนเกินช่วง 2 และยอด 4–5 ม.ค. เข้าโควตาช่วง 1 ที่เหลือ (ไม่เกินเพดานหลุมและจุดคุ้มทุน POS)\nOrder_30_31 = max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_29) + PullForward\n• เทียบโควตาช่วง 1 (เกรดมาตรฐาน): ' + fmtInt(p1Reg) + ' / ' + fmtInt(cap1) + ' ล. (' + p1Pct + '%)',
         note: overP1 > 0 ? 'คำเตือน: ยอดสั่งซื้อเกรดมาตรฐานช่วง 1 เกินโควตา ' + fmtInt(overP1) + ' ลิตร ส่วนเกินไม่ได้รับส่วนลด 0.80 บ./ล. (เสียโอกาส ฿' + fmtInt(Math.round(overP1 * 0.8)) + ')' : premNote,
         noteWarn: overP1 > 0
       }) +
@@ -2508,8 +2495,7 @@ Order_30_31 = max(0, SafetyStock + (วันคงเหลือ × PromoDaily
         valHtml: fmtVal(p2, idx > 8),
         capTag: overP2 > 0 ? '<div class="tl-cap-tag"><span class="tl-cap-dot"></span>เกินโควตา ' + fmtInt(overP2) + ' ล.</div>' : '',
         rationale: 'สั่งซื้อรองรับยอดขายช่วง 1–3 ม.ค. หากโควตาช่วง 2 ยังเหลือว่าง ระบบจะดึงยอดขายวันที่ 4–5 ม.ค. เข้ามาใช้สิทธิ์ 0.80 บ./ลิตร ให้คุ้มที่สุดโดยคุมไม่ให้ยอดส่วนลดหน้าคลังรวมเกินส่วนลด POS เพื่อไม่ให้ถูก OR หักคืนผ่านส่วนลดหน้าตั๋ว',
-        formula: 'Order_1_3 = max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_31) + PullForward_P2
-• เทียบโควตาช่วง 2 (เกรดมาตรฐาน): ' + fmtInt(p2Reg) + ' / ' + fmtInt(cap2) + ' ล. (' + p2Pct + '%)',
+        formula: 'Order_1_3 = max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_31) + PullForward_P2\n• เทียบโควตาช่วง 2 (เกรดมาตรฐาน): ' + fmtInt(p2Reg) + ' / ' + fmtInt(cap2) + ' ล. (' + p2Pct + '%)',
         note: overP2 > 0 ? 'คำเตือน: ยอดสั่งซื้อเกรดมาตรฐานช่วง 2 เกินโควตา ' + fmtInt(overP2) + ' ลิตร ส่วนเกินไม่ได้รับส่วนลด 0.80 บ./ล. (เสียโอกาส ฿' + fmtInt(Math.round(overP2 * 0.8)) + ')' : premNote,
         noteWarn: overP2 > 0
       }) +
@@ -2519,8 +2505,7 @@ Order_30_31 = max(0, SafetyStock + (วันคงเหลือ × PromoDaily
         takeaway: 'เติมแบบ Lean พอดีขายวันต่อวัน (ลดลงอัตโนมัติหากดึงไปใช้โควตาแล้ว)',
         valHtml: fmtVal(d4, idx > 9),
         rationale: 'หลังจบโปรโมชันลด 1 บ./ลิตร ยอดขายกลับสู่ระดับปกติและไม่มีส่วนลดหน้าคลัง ระบบจึงสั่งเติมเฉพาะส่วนที่ขาดจากระดับ Safety Stock',
-        formula: 'Order_4 = max(0, SafetyStock + Daily − StockEnd_3Jan)
-• คาดการณ์สต็อกสิ้น 4 ม.ค.: ' + fmtInt(snap.stockEnd4) + ' ล.',
+        formula: 'Order_4 = max(0, SafetyStock + Daily − StockEnd_3Jan)\n• คาดการณ์สต็อกสิ้น 4 ม.ค.: ' + fmtInt(snap.stockEnd4) + ' ล.',
         note: ''
       }) +
       buildStage({
@@ -2530,8 +2515,7 @@ Order_30_31 = max(0, SafetyStock + (วันคงเหลือ × PromoDaily
         valHtml: fmtVal(d5, false),
         capTag: ullageWarnList.length > 0 ? '<div class="tl-cap-tag"><span class="tl-cap-dot"></span>ระวังลงรอบเช้า</div>' : '',
         rationale: 'เนื่องจากไม่มีการปรับราคาเนื้อน้ำมันในวันที่ 6 ม.ค. ระบบจึงไม่สั่งตุนเกินจำเป็น แต่สั่งเติมตามรอบขายปกติเพื่อรักษาระดับ Safety Stock อย่างเหมาะสม',
-        formula: 'Order_5 = max(0, SafetyStock + Daily − StockEnd_4Jan)
-• คาดการณ์สต็อกสิ้น 5 ม.ค.: ' + fmtInt(snap.stockEnd5) + ' ล.',
+        formula: 'Order_5 = max(0, SafetyStock + Daily − StockEnd_4Jan)\n• คาดการณ์สต็อกสิ้น 5 ม.ค.: ' + fmtInt(snap.stockEnd5) + ' ล.',
         note: ullageNote,
         noteWarn: ullageWarnList.length > 0
       }) +
