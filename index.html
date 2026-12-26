@@ -1,0 +1,2774 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ADP SmartFuel Planner</title>
+<style>
+  :root {
+    --bg: #F8FAFC;
+    --surface: #FFFFFF;
+    --surface-subtle: #F1F5F9;
+    --text: #0F172A;
+    --text-sec: #64748B;
+    --text-muted: #94A3B8;
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --emerald: #059669;
+    --emerald-bg: #ECFDF5;
+    --emerald-border: #A7F3D0;
+    --amber: #D97706;
+    --amber-bg: #FFFBEB;
+    --amber-border: #FDE68A;
+    --rose: #DC2626;
+    --rose-bg: #FEF2F2;
+    --rose-border: #FECACA;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.14);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Sarabun", "Noto Sans Thai", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    touch-action: manipulation;
+  }
+
+  /* =========================================================
+     TOP HEADER BAR
+     ========================================================= */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .date-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text-sec);
+  }
+  .date-select {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+  }
+  .date-select:focus { border-color: var(--text); }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    white-space: nowrap;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+  .btn-save {
+    display: inline-flex !important;
+    visibility: visible !important;
+    background: var(--surface);
+    border: 1.5px solid var(--border-strong);
+    color: var(--text);
+    position: relative;
+  }
+  .btn-save:hover { background: var(--surface-subtle); border-color: #94A3B8; }
+  .btn-save.saved {
+    background: var(--emerald);
+    border-color: var(--emerald);
+    color: #FFFFFF;
+  }
+  .btn-save.saved:hover { background: var(--emerald); border-color: var(--emerald); }
+  .save-amber-dot {
+    display: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--amber);
+    flex-shrink: 0;
+  }
+  .btn-save.sandbox-warn .save-amber-dot { display: inline-block; }
+
+  .btn-primary {
+    background: var(--text);
+    border: 1.5px solid var(--text);
+    color: #FFFFFF;
+  }
+  .btn-primary:hover { background: #1E293B; border-color: #1E293B; }
+
+  .btn-outline {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+  }
+  .btn-outline:hover { background: var(--surface-subtle); }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-sec);
+    padding: 0 8px;
+  }
+  .btn-ghost:hover { background: var(--surface-subtle); color: var(--text); }
+
+  .btn-danger {
+    background: var(--rose);
+    border: 1px solid var(--rose);
+    color: #FFFFFF;
+  }
+  .btn-danger:hover { background: #B91C1C; }
+
+  .btn-icon { width: 36px; padding: 0; }
+
+  /* Overflow Menu */
+  .menu-wrap { position: relative; }
+  .dropdown-menu {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    min-width: 240px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    padding: 6px;
+    z-index: 60;
+  }
+  .dropdown-menu.open { display: block; }
+  .dropdown-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .dropdown-item:hover { background: var(--surface-subtle); }
+  .dropdown-item.danger { color: var(--rose); }
+  .dropdown-item.danger:hover { background: var(--rose-bg); }
+  .dropdown-sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+  /* =========================================================
+     MAIN CONTAINER & STATION TABS
+     ========================================================= */
+  .container {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  .station-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .station-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    flex: 1;
+  }
+  .station-tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-sec);
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { background: var(--surface-subtle); color: var(--text); }
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+  .tab-add {
+    color: var(--text-sec);
+    border: 1px dashed var(--border-strong);
+  }
+  .tab-add:hover { color: var(--text); border-color: var(--text-sec); background: var(--surface); }
+
+  .station-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  /* =========================================================
+     KPI SUMMARY ROW (5 CARDS)
+     ========================================================= */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .kpi-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-sec);
+  }
+  .kpi-input {
+    width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 17px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .kpi-input:focus { background: var(--surface); border-color: var(--text); }
+  .kpi-value {
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  .kpi-value.emerald { color: var(--emerald); }
+  .kpi-value.amber { color: var(--amber); }
+  .kpi-sub {
+    font-size: 11.5px;
+    color: var(--text-sec);
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-sub.over { color: var(--rose); font-weight: 600; }
+  .progress-track {
+    width: 100%;
+    height: 4px;
+    background: var(--surface-subtle);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--text);
+    border-radius: 99px;
+    transition: width 0.2s;
+  }
+  .progress-fill.warn { background: var(--amber); }
+  .progress-fill.over { background: var(--rose); }
+
+  /* =========================================================
+     MAIN WORKSPACE CARD & TABLE
+     ========================================================= */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--text); }
+  .card-subtitle { font-size: 12px; color: var(--text-sec); margin-top: 2px; }
+  .card-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .table-wrap { width: 100%; overflow-x: auto; }
+  table.plan-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .plan-table th {
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-sec);
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+    background: #FAFBFD;
+    white-space: nowrap;
+  }
+  .plan-table th:first-child { text-align: left; padding-left: 20px; }
+  .plan-table th:last-child { padding-right: 20px; color: var(--emerald); }
+
+  .plan-table td {
+    padding: 10px 12px;
+    font-size: 13.5px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .plan-table td:first-child { text-align: left; padding-left: 20px; }
+  .plan-table td:last-child { padding-right: 20px; }
+  .plan-table tbody tr:hover { background: #FAFBFD; }
+
+  .prod-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .badge-nonpromo {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-sec);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 99px;
+  }
+
+  .num-input {
+    width: 96px;
+    height: 34px;
+    padding: 0 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13.5px;
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .num-input:hover { border-color: var(--border-strong); }
+  .num-input:focus { border-color: var(--text); background: var(--surface); }
+  .num-input.warn-over {
+    border-color: var(--rose);
+    background: var(--rose-bg);
+    color: var(--rose);
+  }
+
+  .val-muted { color: var(--text-muted); }
+  .val-strong { font-weight: 600; color: var(--text); }
+  .val-emerald { font-weight: 700; color: var(--emerald); }
+  .val-amber { font-weight: 700; color: var(--amber); }
+  .ullage-warn {
+    color: var(--amber);
+    font-size: 12px;
+    margin-left: 4px;
+    cursor: help;
+    vertical-align: middle;
+  }
+
+  .plan-table tfoot td {
+    padding: 12px 12px;
+    font-weight: 700;
+    background: #FAFBFD;
+    border-bottom: none;
+  }
+  .plan-table tfoot td:first-child { padding-left: 20px; }
+  .plan-table tfoot td:last-child { padding-right: 20px; }
+  .plan-table tfoot tr.sub-total-row td {
+    padding-top: 8px;
+    padding-bottom: 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-sec);
+    border-top: 1px dashed var(--border);
+  }
+
+  /* Mobile / iPad Portrait Cards */
+  .mobile-cards { display: none; padding: 12px; gap: 12px; flex-direction: column; }
+  .m-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    background: var(--surface);
+  }
+  .m-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .m-inputs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .m-field label {
+    display: block;
+    font-size: 11px;
+    color: var(--text-sec);
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  .m-field .num-input {
+    width: 100%;
+    height: 44px;
+    font-size: 16px;
+  }
+  .m-orders {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .m-ord-item {
+    background: var(--bg);
+    border-radius: 6px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .m-ord-lbl { font-size: 10.5px; color: var(--text-sec); }
+  .m-ord-val { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .m-ord-item.highlight { background: var(--emerald-bg); }
+  .m-ord-item.highlight .m-ord-lbl,
+  .m-ord-item.highlight .m-ord-val { color: var(--emerald); }
+
+  /* =========================================================
+     COLLAPSIBLE 2-COLUMN FORMULA & SETTLEMENT BOX
+     ========================================================= */
+  .details-wrap { margin-top: 16px; }
+  .details-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: none;
+    color: var(--text-sec);
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 6px 0;
+  }
+  .details-toggle:hover { color: var(--text); }
+  .details-body {
+    display: none;
+    margin-top: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 24px;
+    font-size: 13px;
+    color: var(--text-sec);
+    box-shadow: var(--shadow-sm);
+  }
+  .details-body.open { display: block; }
+  .details-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  .details-rules {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #475569;
+  }
+  .details-rules b { color: var(--text); font-weight: 700; }
+  .details-table {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .dt-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+    color: #475569;
+  }
+  .dt-val { font-weight: 500; color: #475569; text-align: right; white-space: nowrap; }
+  .dt-val.amber { color: var(--amber); font-weight: 600; }
+  .dt-val.emerald { color: var(--emerald); font-weight: 700; }
+  .dt-sep { height: 1px; background: var(--border); margin: 6px 0; }
+  .dt-row.dt-summary { font-weight: 700; color: var(--text); font-size: 13.5px; }
+  .dt-row.dt-summary .dt-val { font-weight: 700; }
+
+  /* =========================================================
+     FOOTER DISCLAIMER & SANDBOX BANNER
+     ========================================================= */
+  .footer-disclaimer {
+    margin-top: 28px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    font-size: 11.5px;
+    line-height: 1.65;
+    color: var(--text-muted);
+  }
+  .footer-disclaimer strong { color: var(--text-sec); }
+
+  .sandbox-banner {
+    display: none;
+    margin-top: 16px;
+    padding: 10px 14px;
+    background: var(--amber-bg);
+    border: 1px solid var(--amber-border);
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    color: #92400E;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .sandbox-banner.show { display: flex; }
+
+  /* =========================================================
+     MODALS & SLIDE-OVER TIMELINE DRAWER
+     ========================================================= */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.42);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    z-index: 80;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 460px;
+    background: var(--surface);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-head {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .modal-head h3 { font-size: 15px; font-weight: 700; }
+  .modal-body { padding: 18px 20px; overflow-y: auto; }
+  .modal-foot {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    background: #FAFBFD;
+  }
+
+  .form-group { margin-bottom: 14px; }
+  .form-group:last-child { margin-bottom: 0; }
+  .form-label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 5px;
+  }
+  .form-control {
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    font-family: var(--font);
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+  }
+  .form-control:focus { border-color: var(--text); }
+  textarea.form-control {
+    height: 86px;
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    resize: vertical;
+  }
+
+  .prod-group-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-sec);
+    margin: 12px 0 6px;
+  }
+  .prod-group-title:first-child { margin-top: 0; }
+  .prod-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 6px;
+    cursor: pointer;
+  }
+  .prod-toggle-row:hover { background: var(--bg); }
+  .prod-toggle-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--text);
+    cursor: pointer;
+  }
+
+  /* Slide-over Timeline Drawer */
+  .drawer-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.34);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    z-index: 90;
+    justify-content: flex-end;
+  }
+  .drawer-overlay.open { display: flex; }
+  .drawer {
+    width: 100%;
+    max-width: 500px;
+    height: 100%;
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+  }
+  .drawer-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .tl-toggle-all {
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-sec);
+    background: transparent;
+    border: none;
+    padding: 5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .tl-toggle-all:hover { background: var(--surface-subtle); color: var(--text); }
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 20px 28px;
+  }
+  .tl-list {
+    position: relative;
+    padding-left: 20px;
+    border-left: 1.5px solid var(--border);
+    margin-left: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tl-stage { position: relative; border-radius: 10px; }
+  .tl-stage-summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    user-select: none;
+    transition: background 0.15s;
+  }
+  .tl-stage-summary::-webkit-details-marker { display: none; }
+  .tl-stage-summary:hover { background: #F8FAFC; }
+  .tl-stage[open] > .tl-stage-summary { background: #F8FAFC; }
+
+  .tl-dot {
+    position: absolute;
+    left: -25px;
+    top: 15px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1.5px solid var(--text-muted);
+  }
+  .tl-dot.now {
+    background: var(--text);
+    border-color: var(--text);
+    box-shadow: 0 0 0 3px var(--surface-subtle);
+  }
+  .tl-dot.past {
+    background: var(--border-strong);
+    border-color: var(--border-strong);
+  }
+  .tl-left { flex: 1; min-width: 0; }
+  .tl-title { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.4; }
+  .tl-stage.is-past .tl-title { color: var(--text-sec); }
+  .tl-reason { font-size: 12px; color: var(--text-sec); margin-top: 2px; line-height: 1.45; }
+  .tl-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    padding-top: 1px;
+  }
+  .tl-val-wrap { text-align: right; }
+  .tl-val { font-size: 13.5px; font-weight: 700; color: var(--text); white-space: nowrap; }
+  .tl-val.muted { color: var(--text-muted); font-weight: 500; }
+  .tl-val.emerald { color: var(--emerald); }
+  .tl-val.amber { color: var(--amber); }
+  .tl-cap-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--amber);
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+  .tl-cap-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--amber);
+    display: inline-block;
+  }
+  .tl-chevron {
+    width: 15px;
+    height: 15px;
+    color: var(--text-muted);
+    transition: transform 0.2s ease, color 0.15s;
+    flex-shrink: 0;
+  }
+  .tl-stage[open] .tl-chevron { transform: rotate(180deg); color: var(--text); }
+
+  .tl-panel {
+    margin: 6px 4px 8px 4px;
+    padding: 14px 16px;
+    background: #FAFAFA;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .tl-status-pill {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: var(--surface-subtle);
+    color: var(--text-sec);
+    margin-bottom: 6px;
+  }
+  .tl-status-pill.now { background: var(--text); color: #FFFFFF; }
+  .tl-sec-label { font-size: 11px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .tl-sec-text { font-size: 12px; color: #475569; line-height: 1.6; }
+  .tl-formula-box {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #334155;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 11px;
+    line-height: 1.65;
+    white-space: pre-line;
+    word-break: break-word;
+  }
+  .tl-note-box {
+    font-size: 11.5px;
+    color: #475569;
+    background: var(--surface-subtle);
+    border-radius: 7px;
+    padding: 8px 10px;
+    line-height: 1.55;
+  }
+  .tl-note-box.warn {
+    background: var(--amber-bg);
+    border: 1px solid var(--amber-border);
+    color: #92400E;
+  }
+
+  .drawer-foot {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    background: #FAFBFD;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .drawer-foot-params {
+    font-size: 11.5px;
+    color: var(--text-sec);
+    line-height: 1.45;
+    flex: 1;
+    min-width: 180px;
+  }
+  .tl-param-btn {
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    padding: 6px 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tl-param-btn:hover { background: var(--surface-subtle); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 100;
+    background: var(--text);
+    color: #FFFFFF;
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* =========================================================
+     RESPONSIVE (TABLET & MOBILE)
+     ========================================================= */
+  @media (max-width: 1024px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .details-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 899px) {
+    .desktop-table-wrap { display: none; }
+    .mobile-cards { display: flex; }
+  }
+  @media (max-width: 767px) {
+    .topbar-inner { padding: 10px 14px; gap: 10px; }
+    .container { padding: 14px; }
+    .btn, .date-select, .btn-save { min-height: 44px; }
+    .btn-icon { width: 44px; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .kpi-card:last-child { grid-column: span 2; }
+    .kpi-input { font-size: 16px; height: 44px; }
+    .toast { left: 14px; right: 14px; bottom: 14px; text-align: center; }
+  }
+  @media (max-width: 440px) {
+    .kpi-grid { grid-template-columns: 1fr; }
+    .kpi-card:last-child { grid-column: span 1; }
+    .m-inputs { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- TOP HEADER BAR -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">ADP SmartFuel Planner</div>
+      <div class="top-actions">
+        <label class="date-wrap">
+          <span>สต็อกเช้า</span>
+          <select id="stockDateSelect" class="date-select" aria-label="เลือกวันที่สต็อกเช้า"></select>
+        </label>
+
+        <button type="button" id="btnSave" class="btn btn-save" title="บันทึกข้อมูล (Cmd+S / Ctrl+S)">
+          <span class="save-amber-dot" aria-hidden="true"></span>
+          <svg id="saveIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span id="saveLabel">บันทึก</span>
+        </button>
+
+        <button type="button" id="btnPrint" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <span>พิมพ์ / PDF</span>
+        </button>
+
+        <div class="menu-wrap">
+          <button type="button" id="btnMenu" class="btn btn-outline btn-icon" aria-label="เมนูเพิ่มเติม">
+            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+          </button>
+          <div id="overflowMenu" class="dropdown-menu">
+            <button type="button" class="dropdown-item" id="menuCsv">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+              ส่งออก Excel (CSV)
+            </button>
+            <button type="button" class="dropdown-item" id="menuBackup">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              สำรอง / กู้คืนข้อมูล
+            </button>
+            <button type="button" class="dropdown-item" id="menuSettings">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              ตั้งค่าสูตรคำนวณ
+            </button>
+            <div class="dropdown-sep"></div>
+            <button type="button" class="dropdown-item danger" id="menuReset">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              รีเซ็ตข้อมูลทั้งหมด
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="container">
+    <!-- STATION TABS BAR -->
+    <div class="station-bar">
+      <div id="stationTabs" class="station-tabs"></div>
+      <div id="stationActions" class="station-actions">
+        <button type="button" id="btnEditStation" class="btn btn-ghost btn-icon" title="แก้ไขชื่อสถานี">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </button>
+        <button type="button" id="btnDeleteStation" class="btn btn-ghost btn-icon" title="ลบสถานีนี้">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI & QUOTA STRIP (5 CARDS) -->
+    <section id="kpiGrid" class="kpi-grid"></section>
+
+    <!-- MAIN WORKSPACE CARD -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 id="mainCardTitle" class="card-title">ข้อมูลหลุมน้ำมัน และแผนสั่งซื้อแนะนำ (ลิตร)</h2>
+          <p id="mainCardSubtitle" class="card-subtitle">ลดราคา 1 บ. วันที่ 30 ธ.ค. · เน้นลง 30–31 ธ.ค. · ตุน 90% วันที่ 5 ม.ค. รับขึ้นราคา 6 ม.ค.</p>
+        </div>
+        <div class="card-actions">
+          <button type="button" id="btnTimeline" class="btn btn-outline">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span>หลักการคำนวณ (Timeline)</span>
+          </button>
+          <button type="button" id="btnProducts" class="btn btn-outline">
+            <span>+ ปรับผลิตภัณฑ์</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="desktopTableWrap" class="table-wrap desktop-table-wrap"></div>
+      <div id="mobileCardsWrap" class="mobile-cards"></div>
+    </section>
+
+    <!-- COLLAPSIBLE 2-COLUMN FORMULA & OR SETTLEMENT BOX -->
+    <div class="details-wrap">
+      <button type="button" id="btnToggleDetails" class="details-toggle">
+        <span>รายละเอียดสูตรคำนวณ ภาษี และการเคลียร์ส่วนต่าง OR</span>
+        <span id="detailsArrow">▾</span>
+      </button>
+      <div id="detailsBody" class="details-body">
+        <div class="details-grid">
+          <div class="details-rules">
+            <div><b>ส่วนลดหน้าลาน (POS):</b> 1.00 บ./ลิตร ช่วง 30 ธ.ค. 69 – 3 ม.ค. 70 (จำกัด 1–400 ลิตร/ใบเสร็จ · ห้ามกรอกถังเด็ดขาด)</div>
+            <div><b>ส่วนลดหน้าคลัง:</b> 0.80 บ./ลิตร ช่วง 29 ธ.ค. 69 – 3 ม.ค. 70 แบ่งโควตา 60:40 ปัดลงเต็มหลักพัน (นับเฉพาะเกรดมาตรฐาน)</div>
+            <div><b>กรณีโอนคืน ก.พ. 70:</b> ส่วนต่างรวม VAT ÷ 1.07 (Ex-VAT 0.9346) หักภาษี ณ ที่จ่าย 3%</div>
+            <div><b>กรณีได้รับเกิน:</b> OR หักคืนผ่านส่วนลดหน้าตั๋วตามส่วนต่างจริง</div>
+          </div>
+          <div id="detailsLiveTable" class="details-table"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SANDBOX STORAGE BANNER (SHOWN ONLY IF LOCALSTORAGE IS RESTRICTED) -->
+    <div id="sandboxBanner" class="sandbox-banner">
+      <span>เบราว์เซอร์จำกัดการบันทึกข้อมูลถาวรในกรอบหน้าต่างนี้ แนะนำให้สำรองรหัสหรือไฟล์ JSON เก็บไว้</span>
+      <button type="button" id="btnBannerBackup" class="btn btn-outline" style="height:30px; font-size:12px;">สำรองข้อมูลตอนนี้</button>
+    </div>
+
+    <!-- ENGLISH DISCLAIMER & PRIVACY NOTICE -->
+    <footer class="footer-disclaimer">
+      <strong>Disclaimer &amp; Privacy Notice:</strong> ADP SmartFuel Planner is an independent operational planning tool designed for reference and estimation purposes only. Fuel ordering quotas, promotional terms, tax treatments, and settlement calculations should always be verified against official PTTOR announcements and station records. All data entered is processed locally on your device (Local-First) with zero tracking cookies and no external server transmission. The creator assumes no liability for financial or operational decisions made based on this tool.
+    </footer>
+  </main>
+
+  <!-- MODAL: ADD / RENAME STATION -->
+  <div id="modalStation" class="overlay">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalStationTitle">เพิ่มสถานีใหม่</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close="modalStation">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="inputStationName">ชื่อสถานี</label>
+          <input type="text" id="inputStationName" class="form-control" placeholder="เช่น สถานีตัวอย่าง 2">
+        </div>
+        <div class="form-group" id="groupBasePosNew">
+          <label class="form-label" for="inputStationBasePos">ยอด POS ฐาน 5 วัน (ลิตร)</label>
+          <input type="text" inputmode="decimal" id="inputStationBasePos" class="form-control" value="60,000">
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" data-close="modalStation">ยกเลิก</button>
+        <button type="button" id="btnSaveStationModal" class="btn btn-primary">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PRODUCT MANAGER -->
+  <div id="modalProducts" class="overlay">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>ปรับผลิตภัณฑ์ที่จำหน่าย</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close="modalProducts">✕</button>
+      </div>
+      <div id="productToggleList" class="modal-body"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-primary" data-close="modalProducts">เสร็จสิ้น</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PARAMETERS / SETTINGS -->
+  <div id="modalSettings" class="overlay">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>ตั้งค่าสูตรคำนวณ (Parameters)</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close="modalSettings">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="setGrowth">อัตราเติบโตยอดขายช่วงโปรฯ (%)</label>
+          <input type="text" inputmode="decimal" id="setGrowth" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="setEligible">สัดส่วนยอดขายเข้าเงื่อนไข 1–400 ลิตร (%)</label>
+          <input type="text" inputmode="decimal" id="setEligible" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="setSafetyDays">สต็อกปลอดภัย Safety Stock (วันขายปกติ)</label>
+          <input type="text" inputmode="decimal" id="setSafetyDays" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="setStockUp">เป้าหมายเติมตุนวันที่ 5 ม.ค. (% ของความจุหลุม)</label>
+          <input type="text" inputmode="decimal" id="setStockUp" class="form-control">
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" data-close="modalSettings">ยกเลิก</button>
+        <button type="button" id="btnSaveSettings" class="btn btn-primary">บันทึกการตั้งค่า</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BACKUP & RESTORE -->
+  <div id="modalBackup" class="overlay">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>สำรอง / กู้คืนข้อมูล</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close="modalBackup">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="sandboxNotice" style="display:none; background:var(--amber-bg); border:1px solid var(--amber-border); color:#92400E; padding:10px 12px; border-radius:8px; font-size:12.5px; margin-bottom:14px;">
+          เบราว์เซอร์ (Safari / Google Sites Sandbox) จำกัดการบันทึกถาวรในเครื่อง กรุณาคัดลอกรหัสหรือดาวน์โหลดไฟล์ JSON เก็บไว้เพื่อเรียกคืนข้อมูลภายหลัง
+        </div>
+        <div class="form-group">
+          <label class="form-label">1. คัดลอกรหัสข้อมูล (1-Tap Copy สำหรับ Apple Notes / LINE)</label>
+          <div style="display:flex; gap:8px;">
+            <button type="button" id="btnCopyCode" class="btn btn-primary" style="flex:1;">คัดลอกรหัสข้อมูล</button>
+            <button type="button" id="btnExportJson" class="btn btn-outline">ดาวน์โหลด JSON</button>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:16px;">
+          <label class="form-label" for="restoreInput">2. กู้คืนข้อมูล (วางรหัสข้อมูล หรือเลือกไฟล์ JSON)</label>
+          <textarea id="restoreInput" class="form-control" placeholder="วางรหัส JSON ที่คัดลอกไว้ที่นี่..."></textarea>
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <button type="button" id="btnRestoreText" class="btn btn-primary" style="flex:1;">กู้คืนจากรหัส</button>
+            <label class="btn btn-outline" style="cursor:pointer;">
+              เลือกไฟล์ JSON
+              <input type="file" id="fileImportJson" accept=".json,application/json" style="display:none;">
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" data-close="modalBackup">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMATION -->
+  <div id="modalConfirm" class="overlay">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-head">
+        <h3 id="confirmTitle">ยืนยันการดำเนินการ</h3>
+        <button type="button" class="btn btn-ghost btn-icon" data-close="modalConfirm">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="font-size:13.5px; color:var(--text-sec);"></p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" data-close="modalConfirm">ยกเลิก</button>
+        <button type="button" id="btnConfirmOk" class="btn btn-danger">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE-OVER TIMELINE DRAWER -->
+  <div id="timelineOverlay" class="drawer-overlay">
+    <div class="drawer">
+      <div class="modal-head">
+        <div>
+          <h3>หลักการคำนวณ (Timeline)</h3>
+          <div id="tlSubtitle" style="font-size:12px; color:var(--text-sec); margin-top:2px;"></div>
+        </div>
+        <div class="drawer-head-actions">
+          <button type="button" id="btnToggleAllTl" class="tl-toggle-all">ขยายทั้งหมด</button>
+          <button type="button" class="btn btn-ghost btn-icon" id="btnCloseTimeline" aria-label="ปิด">✕</button>
+        </div>
+      </div>
+      <div id="timelineBody" class="drawer-body"></div>
+      <div class="drawer-foot">
+        <div id="tlFootParams" class="drawer-foot-params"></div>
+        <button type="button" id="btnTlOpenSettings" class="tl-param-btn">แก้ไขพารามิเตอร์</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* =========================================================
+     CONSTANTS & CATALOG
+     ========================================================= */
+  var STORAGE_KEY = 'adp_smartfuel_planner_v1';
+  var IDB_NAME = 'adp_smartfuel_db';
+  var IDB_STORE = 'kv';
+
+  var DATES = [
+    { idx: 0, label: '26 ธ.ค. 69', short: '26 ธ.ค.', iso: '2026-12-26' },
+    { idx: 1, label: '27 ธ.ค. 69', short: '27 ธ.ค.', iso: '2026-12-27' },
+    { idx: 2, label: '28 ธ.ค. 69', short: '28 ธ.ค.', iso: '2026-12-28' },
+    { idx: 3, label: '29 ธ.ค. 69', short: '29 ธ.ค.', iso: '2026-12-29' },
+    { idx: 4, label: '30 ธ.ค. 69', short: '30 ธ.ค.', iso: '2026-12-30' },
+    { idx: 5, label: '31 ธ.ค. 69', short: '31 ธ.ค.', iso: '2026-12-31' },
+    { idx: 6, label: '1 ม.ค. 70',  short: '1 ม.ค.',  iso: '2027-01-01' },
+    { idx: 7, label: '2 ม.ค. 70',  short: '2 ม.ค.',  iso: '2027-01-02' },
+    { idx: 8, label: '3 ม.ค. 70',  short: '3 ม.ค.',  iso: '2027-01-03' },
+    { idx: 9, label: '4 ม.ค. 70',  short: '4 ม.ค.',  iso: '2027-01-04' },
+    { idx: 10, label: '5 ม.ค. 70', short: '5 ม.ค.',  iso: '2027-01-05' }
+  ];
+
+  var PRODUCT_CATALOG = [
+    { id: 'B7',    name: 'ดีเซล B7',              dot: '#2563EB', promoEligible: true,  defEn: true,  defCap: 40000, defStock: 12000, defAvg: 4500 },
+    { id: 'GSH95', name: 'แก๊สโซฮอล์ 95',          dot: '#EA580C', promoEligible: true,  defEn: true,  defCap: 30000, defStock: 9000,  defAvg: 3500 },
+    { id: 'GSH91', name: 'แก๊สโซฮอล์ 91',          dot: '#10B981', promoEligible: true,  defEn: true,  defCap: 20000, defStock: 6000,  defAvg: 2500 },
+    { id: 'E20',   name: 'แก๊สโซฮอล์ E20',         dot: '#65A30D', promoEligible: true,  defEn: true,  defCap: 20000, defStock: 5000,  defAvg: 1500 },
+    { id: 'ULG',   name: 'เบนซิน ULG',             dot: '#D97706', promoEligible: true,  defEn: false, defCap: 10000, defStock: 2000,  defAvg: 0 },
+    { id: 'B20',   name: 'ดีเซล B20',              dot: '#0891B2', promoEligible: true,  defEn: false, defCap: 10000, defStock: 2000,  defAvg: 0 },
+    { id: 'SPD',   name: 'ซูเปอร์เพาเวอร์ ดีเซล',   dot: '#4F46E5', promoEligible: false, defEn: false, defCap: 20000, defStock: 4000,  defAvg: 800 },
+    { id: 'SP99',  name: 'ซูเปอร์เพาเวอร์ เบนซิน 99', dot: '#BE185D', promoEligible: false, defEn: false, defCap: 10000, defStock: 2000,  defAvg: 400 }
+  ];
+
+  /* =========================================================
+     3-TIER STORAGE + INDEXEDDB PARALLEL BACKUP
+     ========================================================= */
+  var storageTier = 'memory';
+  var memoryFallback = null;
+  var hasLoadedFromSyncStorage = false;
+
+  function detectStorageTier() {
+    try {
+      var k = '__adp_test__';
+      window.localStorage.setItem(k, '1');
+      window.localStorage.removeItem(k);
+      storageTier = 'local';
+      return;
+    } catch (e) {}
+    try {
+      var k2 = '__adp_test__';
+      window.sessionStorage.setItem(k2, '1');
+      window.sessionStorage.removeItem(k2);
+      storageTier = 'session';
+      return;
+    } catch (e2) {}
+    storageTier = 'memory';
+  }
+  detectStorageTier();
+
+  function idbOpen(cb) {
+    if (!window.indexedDB) { cb(null); return; }
+    try {
+      var req = window.indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = function(e) {
+        var db = e.target.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE);
+        }
+      };
+      req.onsuccess = function(e) { cb(e.target.result); };
+      req.onerror = function() { cb(null); };
+    } catch (e) { cb(null); }
+  }
+
+  function idbSave(jsonStr) {
+    idbOpen(function(db) {
+      if (!db) return;
+      try {
+        var tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(jsonStr, STORAGE_KEY);
+      } catch (e) {}
+    });
+  }
+
+  function idbLoad(cb) {
+    idbOpen(function(db) {
+      if (!db) { cb(null); return; }
+      try {
+        var tx = db.transaction(IDB_STORE, 'readonly');
+        var req = tx.objectStore(IDB_STORE).get(STORAGE_KEY);
+        req.onsuccess = function() { cb(req.result || null); };
+        req.onerror = function() { cb(null); };
+      } catch (e) { cb(null); }
+    });
+  }
+
+  function persistState(obj) {
+    var json = JSON.stringify(obj);
+    memoryFallback = json;
+    idbSave(json);
+    if (storageTier === 'local') {
+      try { window.localStorage.setItem(STORAGE_KEY, json); return true; } catch (e) {}
+    } else if (storageTier === 'session') {
+      try { window.sessionStorage.setItem(STORAGE_KEY, json); return false; } catch (e) {}
+    }
+    return false;
+  }
+
+  function loadRawState() {
+    try {
+      if (storageTier === 'local') return window.localStorage.getItem(STORAGE_KEY);
+      if (storageTier === 'session') return window.sessionStorage.getItem(STORAGE_KEY);
+    } catch (e) {}
+    return memoryFallback;
+  }
+
+  /* =========================================================
+     STATE FACTORY & NORMALIZATION
+     ========================================================= */
+  function detectDefaultDateIdx() {
+    var now = new Date();
+    var y = now.getFullYear();
+    var m = String(now.getMonth() + 1).padStart(2, '0');
+    var d = String(now.getDate()).padStart(2, '0');
+    var todayIso = y + '-' + m + '-' + d;
+    for (var i = 0; i < DATES.length; i++) {
+      if (DATES[i].iso === todayIso) return i;
+    }
+    return 0;
+  }
+
+  function createStation(name, basePos5Day) {
+    var bp = Number(basePos5Day) || 60000;
+    var products = {};
+    PRODUCT_CATALOG.forEach(function(p) {
+      products[p.id] = {
+        enabled: p.defEn,
+        capacity: p.defCap,
+        stock: p.defStock,
+        avgDaily: p.defAvg
+      };
+    });
+    return {
+      id: 'st_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      name: name || 'สถานีตัวอย่าง 1',
+      basePos5Day: bp,
+      capP1: Math.floor((bp * 0.6) / 1000) * 1000,
+      capP2: Math.floor((bp * 0.4) / 1000) * 1000,
+      products: products
+    };
+  }
+
+  function createDefaultState() {
+    var st = createStation('สถานีตัวอย่าง 1', 60000);
+    return {
+      stockDateIdx: detectDefaultDateIdx(),
+      activeView: st.id,
+      settings: {
+        growthPct: 10,
+        eligiblePct: 90,
+        safetyDays: 0.5,
+        stockUpPct: 90
+      },
+      stations: [st]
+    };
+  }
+
+  function normalizeState(raw) {
+    if (!raw || !Array.isArray(raw.stations) || raw.stations.length === 0) {
+      return createDefaultState();
+    }
+    var stList = raw.stations.map(function(st, i) {
+      var products = {};
+      PRODUCT_CATALOG.forEach(function(p) {
+        var existing = st.products && st.products[p.id];
+        products[p.id] = {
+          enabled: existing ? Boolean(existing.enabled) : p.defEn,
+          capacity: existing ? Math.max(0, Number(existing.capacity) || 0) : p.defCap,
+          stock: existing ? Math.max(0, Number(existing.stock) || 0) : p.defStock,
+          avgDaily: existing ? Math.max(0, Number(existing.avgDaily) || 0) : p.defAvg
+        };
+      });
+      var bp = Math.max(0, Number(st.basePos5Day) || 0);
+      return {
+        id: st.id || ('st_' + i),
+        name: st.name || ('สถานี ' + (i + 1)),
+        basePos5Day: bp,
+        capP1: Math.max(0, Number(st.capP1) || 0),
+        capP2: Math.max(0, Number(st.capP2) || 0),
+        products: products
+      };
+    });
+    var idx = Number(raw.stockDateIdx);
+    if (isNaN(idx) || idx < 0 || idx > 10) idx = detectDefaultDateIdx();
+    var view = raw.activeView;
+    if (view !== 'GROUP' && !stList.some(function(x) { return x.id === view; })) {
+      view = stList[0].id;
+    }
+    var s = raw.settings || {};
+    return {
+      stockDateIdx: idx,
+      activeView: view,
+      settings: {
+        growthPct: isNaN(Number(s.growthPct)) ? 10 : Number(s.growthPct),
+        eligiblePct: isNaN(Number(s.eligiblePct)) ? 90 : Number(s.eligiblePct),
+        safetyDays: isNaN(Number(s.safetyDays)) ? 0.5 : Number(s.safetyDays),
+        stockUpPct: isNaN(Number(s.stockUpPct)) ? 90 : Number(s.stockUpPct)
+      },
+      stations: stList
+    };
+  }
+
+  var state = (function() {
+    var raw = loadRawState();
+    if (raw) {
+      try {
+        hasLoadedFromSyncStorage = true;
+        return normalizeState(JSON.parse(raw));
+      } catch (e) {}
+    }
+    return createDefaultState();
+  })();
+
+  function getActiveStation() {
+    for (var i = 0; i < state.stations.length; i++) {
+      if (state.stations[i].id === state.activeView) return state.stations[i];
+    }
+    return state.stations[0];
+  }
+
+  /* =========================================================
+     NUMBER & HTML HELPERS
+     ========================================================= */
+  function fmtInt(n) {
+    return Math.round(Number(n) || 0).toLocaleString('en-US');
+  }
+  function fmtDec(n) {
+    var v = Number(n) || 0;
+    return v % 1 === 0 ? v.toLocaleString('en-US') : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function stripLeadingZeros(str, allowDec) {
+    var cleaned = String(str).replace(allowDec ? /[^0-9.]/g : /[^0-9]/g, '');
+    if (allowDec) {
+      var parts = cleaned.split('.');
+      if (parts.length > 2) cleaned = parts[0] + '.' + parts.slice(1).join('');
+      if (parts[0].length > 1) parts[0] = parts[0].replace(/^0+(?=\d)/, '');
+      return parts.length > 1 ? parts[0] + '.' + parts[1] : parts[0];
+    }
+    return cleaned.replace(/^0+(?=\d)/, '');
+  }
+  function parseCleanNum(str, allowDec) {
+    var c = stripLeadingZeros(String(str).replace(/,/g, ''), allowDec);
+    if (!c || c === '.') return 0;
+    var n = Number(c);
+    return isNaN(n) ? 0 : Math.max(0, n);
+  }
+  function escHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  /* =========================================================
+     MATHEMATICAL CALCULATION ENGINE (DAY INDICES 0..10)
+     ========================================================= */
+  function calculateProduct(data, meta, dateIdx, settings) {
+    var daily = Math.max(0, Number(data.avgDaily) || 0);
+    var cap = Math.max(0, Number(data.capacity) || 0);
+    var stockStart = Math.max(0, Number(data.stock) || 0);
+
+    if (daily <= 0) {
+      return {
+        orderPre29: 0, order29: 0, order30_31: 0, order1_3: 0, order4: 0, order5: 0,
+        stockEnd28: stockStart, stockEnd29: stockStart, stockEnd31: stockStart,
+        stockEnd3: stockStart, stockEnd4: stockStart, stockEnd5: stockStart,
+        promoDaily: 0, full5DayPromo: 0, fullP1Est: 0, fullP2Est: 0, stockLossSaved: 0,
+        morningSpace5: Math.max(0, cap - stockStart), warnUllage5: false
+      };
+    }
+
+    var safetyStock = Math.round(daily * settings.safetyDays);
+    var promoDaily = meta.promoEligible ? Math.round(daily * (1 + settings.growthPct / 100)) : daily;
+
+    var orderPre29 = 0, stockEnd28 = stockStart;
+    if (dateIdx <= 2) {
+      var demandPre = daily * (3 - dateIdx);
+      orderPre29 = Math.max(0, Math.round(safetyStock + demandPre - stockStart));
+      stockEnd28 = stockStart + orderPre29 - demandPre;
+    }
+
+    var order29 = 0, stockEnd29 = stockStart;
+    if (dateIdx <= 3) {
+      var stockIn29 = (dateIdx === 3 ? stockStart : stockEnd28);
+      order29 = Math.max(0, Math.round(safetyStock + daily - stockIn29));
+      stockEnd29 = stockIn29 + order29 - daily;
+    }
+
+    var order30_31 = 0, stockEnd31 = stockStart;
+    if (dateIdx <= 5) {
+      var days30_31 = 6 - Math.max(dateIdx, 4);
+      var stockIn30 = (dateIdx >= 4 ? stockStart : stockEnd29);
+      var demand30_31 = promoDaily * days30_31;
+      order30_31 = Math.max(0, Math.round(safetyStock + demand30_31 - stockIn30));
+      stockEnd31 = stockIn30 + order30_31 - demand30_31;
+    }
+
+    var order1_3 = 0, stockEnd3 = stockStart;
+    if (dateIdx <= 8) {
+      var days1_3 = 9 - Math.max(dateIdx, 6);
+      var stockIn1 = (dateIdx >= 6 ? stockStart : stockEnd31);
+      var demand1_3 = promoDaily * days1_3;
+      order1_3 = Math.max(0, Math.round(safetyStock + demand1_3 - stockIn1));
+      stockEnd3 = stockIn1 + order1_3 - demand1_3;
+    }
+
+    var order4 = 0, stockEnd4 = stockStart;
+    if (dateIdx <= 9) {
+      var stockIn4 = (dateIdx === 9 ? stockStart : stockEnd3);
+      order4 = Math.max(0, Math.round(safetyStock + daily - stockIn4));
+      stockEnd4 = stockIn4 + order4 - daily;
+    }
+
+    var stockIn5 = (dateIdx === 10 ? stockStart : stockEnd4);
+    var targetStock = Math.round(cap * (settings.stockUpPct / 100));
+    var order5 = Math.max(0, Math.round(targetStock + daily - stockIn5));
+    var stockEnd5 = stockIn5 + order5 - daily;
+    var morningSpace5 = Math.max(0, Math.round(cap - stockIn5));
+    var warnUllage5 = (order5 > 0 && cap > 0 && order5 > morningSpace5);
+
+    var fullP1Est = (dateIdx <= 3) ? (order29 + order30_31) : (daily + promoDaily * 2);
+    var fullP2Est = (dateIdx <= 6) ? order1_3 : (promoDaily * 3);
+    var stockLossSaved = (dateIdx <= 3) ? promoDaily : 0;
+
+    return {
+      orderPre29: orderPre29, order29: order29, order30_31: order30_31,
+      order1_3: order1_3, order4: order4, order5: order5,
+      stockEnd28: stockEnd28, stockEnd29: stockEnd29, stockEnd31: stockEnd31,
+      stockEnd3: stockEnd3, stockEnd4: stockEnd4, stockEnd5: stockEnd5,
+      promoDaily: promoDaily, full5DayPromo: promoDaily * 5,
+      fullP1Est: fullP1Est, fullP2Est: fullP2Est, stockLossSaved: stockLossSaved,
+      morningSpace5: morningSpace5, warnUllage5: warnUllage5
+    };
+  }
+
+  function calculateStation(st, dateIdx, settings) {
+    var rows = [];
+    var totAll = { pre29: 0, d29: 0, d30_31: 0, p2: 0, d4: 0, d5: 0 };
+    var totReg = { pre29: 0, d29: 0, d30_31: 0, p2: 0, d4: 0, d5: 0 };
+    var snap = { stockStart: 0, stockEnd28: 0, stockEnd29: 0, stockEnd31: 0, stockEnd3: 0, stockEnd4: 0, stockEnd5: 0, stockLossSaved: 0 };
+    var full5DayPromoReg = 0;
+    var p1RegForCalc = 0;
+    var p2RegForCalc = 0;
+    var hasPremium = false;
+    var ullageWarnList = [];
+
+    PRODUCT_CATALOG.forEach(function(meta) {
+      var data = st.products[meta.id];
+      if (!data || !data.enabled) return;
+      if (!meta.promoEligible) hasPremium = true;
+      var calc = calculateProduct(data, meta, dateIdx, settings);
+      rows.push({ meta: meta, data: data, calc: calc });
+
+      if (calc.warnUllage5) {
+        ullageWarnList.push(meta.name);
+      }
+
+      totAll.pre29 += calc.orderPre29;
+      totAll.d29 += calc.order29;
+      totAll.d30_31 += calc.order30_31;
+      totAll.p2 += calc.order1_3;
+      totAll.d4 += calc.order4;
+      totAll.d5 += calc.order5;
+
+      snap.stockStart += Number(data.stock) || 0;
+      snap.stockEnd28 += calc.stockEnd28;
+      snap.stockEnd29 += calc.stockEnd29;
+      snap.stockEnd31 += calc.stockEnd31;
+      snap.stockEnd3 += calc.stockEnd3;
+      snap.stockEnd4 += calc.stockEnd4;
+      snap.stockEnd5 += calc.stockEnd5;
+      snap.stockLossSaved += calc.stockLossSaved;
+
+      if (meta.promoEligible) {
+        totReg.pre29 += calc.orderPre29;
+        totReg.d29 += calc.order29;
+        totReg.d30_31 += calc.order30_31;
+        totReg.p2 += calc.order1_3;
+        totReg.d4 += calc.order4;
+        totReg.d5 += calc.order5;
+        full5DayPromoReg += calc.full5DayPromo;
+        p1RegForCalc += calc.fullP1Est;
+        p2RegForCalc += calc.fullP2Est;
+      }
+    });
+
+    var eligSales = Math.round(full5DayPromoReg * (settings.eligiblePct / 100));
+    var posDiscount = eligSales * 1.00;
+    var cappedDepotVol = Math.min(p1RegForCalc, st.capP1) + Math.min(p2RegForCalc, st.capP2);
+    var depotDiscount = Math.round(cappedDepotVol * 0.80);
+    var grossDiff = posDiscount - depotDiscount;
+    var exVat = 0, wht = 0, netRefund = grossDiff;
+    if (grossDiff >= 0) {
+      exVat = Math.round(grossDiff / 1.07);
+      wht = Math.round(exVat * 0.03);
+      netRefund = exVat - wht;
+    }
+
+    return {
+      rows: rows,
+      totAll: totAll,
+      totReg: totReg,
+      snap: snap,
+      hasPremium: hasPremium,
+      ullageWarnList: ullageWarnList,
+      p1RegActual: totReg.d29 + totReg.d30_31,
+      p2RegActual: totReg.p2,
+      p1RegForCalc: p1RegForCalc,
+      p2RegForCalc: p2RegForCalc,
+      eligSales: eligSales,
+      posDiscount: posDiscount,
+      cappedDepotVol: cappedDepotVol,
+      depotDiscount: depotDiscount,
+      grossDiff: grossDiff,
+      exVat: exVat,
+      wht: wht,
+      netRefund: netRefund
+    };
+  }
+
+  /* Aggregate GROUP metrics by summing per-station settled tax & net amounts */
+  function calculateGroupSummary(dateIdx, settings) {
+    var agg = {
+      sumPos: 0, sumCap1: 0, sumCap2: 0,
+      sumP1: 0, sumP2: 0,
+      pre29: 0, d29: 0, d30_31: 0, p2: 0, d4: 0, d5: 0,
+      eligSales: 0, posDiscount: 0, cappedDepotVol: 0, depotDiscount: 0,
+      grossDiff: 0, exVat: 0, wht: 0, netRefund: 0,
+      hasPremium: false, ullageWarnList: [],
+      snap: { stockStart: 0, stockEnd28: 0, stockEnd29: 0, stockEnd31: 0, stockEnd3: 0, stockEnd4: 0, stockEnd5: 0, stockLossSaved: 0 }
+    };
+    state.stations.forEach(function(st) {
+      var r = calculateStation(st, dateIdx, settings);
+      if (r.hasPremium) agg.hasPremium = true;
+      if (r.ullageWarnList.length > 0) {
+        agg.ullageWarnList.push(st.name + ' (' + r.ullageWarnList.join(', ') + ')');
+      }
+      agg.sumPos += st.basePos5Day;
+      agg.sumCap1 += st.capP1;
+      agg.sumCap2 += st.capP2;
+      agg.sumP1 += r.p1RegForCalc;
+      agg.sumP2 += r.p2RegForCalc;
+      agg.pre29 += r.totAll.pre29;
+      agg.d29 += r.totAll.d29;
+      agg.d30_31 += r.totAll.d30_31;
+      agg.p2 += r.totAll.p2;
+      agg.d4 += r.totAll.d4;
+      agg.d5 += r.totAll.d5;
+      agg.eligSales += r.eligSales;
+      agg.posDiscount += r.posDiscount;
+      agg.cappedDepotVol += r.cappedDepotVol;
+      agg.depotDiscount += r.depotDiscount;
+      agg.grossDiff += r.grossDiff;
+      agg.exVat += r.exVat;
+      agg.wht += r.wht;
+      agg.netRefund += r.netRefund;
+      agg.snap.stockStart += r.snap.stockStart;
+      agg.snap.stockEnd28 += r.snap.stockEnd28;
+      agg.snap.stockEnd29 += r.snap.stockEnd29;
+      agg.snap.stockEnd31 += r.snap.stockEnd31;
+      agg.snap.stockEnd3 += r.snap.stockEnd3;
+      agg.snap.stockEnd4 += r.snap.stockEnd4;
+      agg.snap.stockEnd5 += r.snap.stockEnd5;
+      agg.snap.stockLossSaved += r.snap.stockLossSaved;
+    });
+    return agg;
+  }
+
+  /* =========================================================
+     DOM REFERENCES
+     ========================================================= */
+  var elDateSelect = document.getElementById('stockDateSelect');
+  var elBtnSave = document.getElementById('btnSave');
+  var elSaveIcon = document.getElementById('saveIcon');
+  var elSaveLabel = document.getElementById('saveLabel');
+  var elBtnPrint = document.getElementById('btnPrint');
+  var elBtnMenu = document.getElementById('btnMenu');
+  var elOverflowMenu = document.getElementById('overflowMenu');
+  var elStationTabs = document.getElementById('stationTabs');
+  var elStationActions = document.getElementById('stationActions');
+  var elKpiGrid = document.getElementById('kpiGrid');
+  var elDesktopWrap = document.getElementById('desktopTableWrap');
+  var elMobileWrap = document.getElementById('mobileCardsWrap');
+  var elBtnProducts = document.getElementById('btnProducts');
+  var elDetailsLiveTable = document.getElementById('detailsLiveTable');
+  var elToast = document.getElementById('toast');
+  var elSandboxBanner = document.getElementById('sandboxBanner');
+
+  var editingStationId = null;
+  var confirmCallback = null;
+  var toastTimer = null;
+  var saveResetTimer = null;
+
+  function showToast(msg) {
+    elToast.textContent = msg;
+    elToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { elToast.classList.remove('show'); }, 2600);
+  }
+
+  function initDateDropdown() {
+    elDateSelect.innerHTML = DATES.map(function(d) {
+      return '<option value="' + d.idx + '">' + d.label + '</option>';
+    }).join('');
+    elDateSelect.value = String(state.stockDateIdx);
+  }
+
+  function updateStorageIndicators() {
+    if (storageTier !== 'local') {
+      elBtnSave.classList.add('sandbox-warn');
+      elSandboxBanner.classList.add('show');
+    } else {
+      elBtnSave.classList.remove('sandbox-warn');
+      elSandboxBanner.classList.remove('show');
+    }
+  }
+
+  function handleSaveClick() {
+    if (storageTier !== 'local') {
+      persistState(state);
+      document.getElementById('sandboxNotice').style.display = 'block';
+      document.getElementById('restoreInput').value = '';
+      openModal('modalBackup');
+      return;
+    }
+    persistState(state);
+    var now = new Date();
+    var hh = String(now.getHours()).padStart(2, '0');
+    var mm = String(now.getMinutes()).padStart(2, '0');
+    elBtnSave.classList.add('saved');
+    elSaveLabel.textContent = 'บันทึกแล้ว';
+    elSaveIcon.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
+    showToast('บันทึกข้อมูลเรียบร้อยแล้ว (' + hh + ':' + mm + ' น.)');
+    clearTimeout(saveResetTimer);
+    saveResetTimer = setTimeout(function() {
+      elBtnSave.classList.remove('saved');
+      elSaveLabel.textContent = 'บันทึก';
+      elSaveIcon.innerHTML = '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>';
+    }, 1800);
+  }
+
+  /* =========================================================
+     RENDER FUNCTIONS
+     ========================================================= */
+  function renderStationTabs() {
+    var html = '';
+    state.stations.forEach(function(st) {
+      var act = state.activeView === st.id ? ' active' : '';
+      html += '<button type="button" class="tab-btn' + act + '" data-tab="' + st.id + '">' + escHtml(st.name) + '</button>';
+    });
+    var grpAct = state.activeView === 'GROUP' ? ' active' : '';
+    html += '<button type="button" class="tab-btn' + grpAct + '" data-tab="GROUP">ภาพรวมทุกสถานี</button>';
+    html += '<button type="button" class="tab-btn tab-add" id="btnAddStation">+ เพิ่มสถานี</button>';
+    elStationTabs.innerHTML = html;
+    elStationActions.style.display = state.activeView === 'GROUP' ? 'none' : 'flex';
+  }
+
+  function renderKpis() {
+    var idx = state.stockDateIdx;
+    var s = state.settings;
+    if (state.activeView === 'GROUP') {
+      var g = calculateGroupSummary(idx, s);
+      var p1Pct = g.sumCap1 > 0 ? Math.min(100, Math.round((g.sumP1 / g.sumCap1) * 100)) : 0;
+      var p2Pct = g.sumCap2 > 0 ? Math.min(100, Math.round((g.sumP2 / g.sumCap2) * 100)) : 0;
+      var p1Cls = g.sumP1 > g.sumCap1 ? 'over' : (p1Pct >= 90 ? 'warn' : '');
+      var p2Cls = g.sumP2 > g.sumCap2 ? 'over' : (p2Pct >= 90 ? 'warn' : '');
+
+      elKpiGrid.innerHTML =
+        '<div class="kpi-card"><div class="kpi-label">ยอด POS ฐาน 5 วันรวม</div><div class="kpi-value">' + fmtDec(g.sumPos) + '</div><div class="kpi-sub">รวมทั้งหมด ' + state.stations.length + ' สถานี</div></div>' +
+        '<div class="kpi-card"><div class="kpi-label">โควตาช่วง 1 รวม (60%)</div><div class="kpi-value">' + fmtInt(g.sumCap1) + '</div><div class="progress-track"><div class="progress-fill ' + p1Cls + '" style="width:' + p1Pct + '%"></div></div><div class="kpi-sub ' + (g.sumP1 > g.sumCap1 ? 'over' : '') + '">สั่งจริง ' + fmtInt(g.sumP1) + ' / ' + fmtInt(g.sumCap1) + ' ล.</div></div>' +
+        '<div class="kpi-card"><div class="kpi-label">โควตาช่วง 2 รวม (40%)</div><div class="kpi-value">' + fmtInt(g.sumCap2) + '</div><div class="progress-track"><div class="progress-fill ' + p2Cls + '" style="width:' + p2Pct + '%"></div></div><div class="kpi-sub ' + (g.sumP2 > g.sumCap2 ? 'over' : '') + '">สั่งจริง ' + fmtInt(g.sumP2) + ' / ' + fmtInt(g.sumCap2) + ' ล.</div></div>' +
+        '<div class="kpi-card"><div class="kpi-label">คาดการณ์เคลียร์ OR (ก.พ. 70)</div><div class="kpi-value ' + (g.netRefund >= 0 ? 'emerald' : 'amber') + '">' + (g.netRefund >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(g.netRefund)) + '</div><div class="kpi-sub">' + (g.netRefund >= 0 ? 'รวมยอดโอนคืนสุทธิรายสถานี' : 'รวมยอดหักคืนสุทธิรายสถานี') + '</div></div>' +
+        '<div class="kpi-card"><div class="kpi-label">ยอดตุน 5 ม.ค. รวม (ขึ้น 6 ม.ค.)</div><div class="kpi-value emerald">' + fmtInt(g.d5) + ' ล.</div><div class="kpi-sub">เติมถึง ' + s.stockUpPct + '% ความจุหลุม</div></div>';
+      return;
+    }
+
+    var st = getActiveStation();
+    var r = calculateStation(st, idx, s);
+    var p1Over = r.p1RegForCalc > st.capP1;
+    var p2Over = r.p2RegForCalc > st.capP2;
+    var p1Pct = st.capP1 > 0 ? Math.min(100, Math.round((r.p1RegForCalc / st.capP1) * 100)) : 0;
+    var p2Pct = st.capP2 > 0 ? Math.min(100, Math.round((r.p2RegForCalc / st.capP2) * 100)) : 0;
+
+    elKpiGrid.innerHTML =
+      '<div class="kpi-card">' +
+        '<div class="kpi-label">ยอด POS ฐาน 5 วัน (ลิตร)</div>' +
+        '<input type="text" inputmode="decimal" class="kpi-input" data-kpi="basePos5Day" value="' + fmtDec(st.basePos5Day) + '">' +
+        '<div class="kpi-sub">คำนวณโควตา 60:40 ปัดลงพัน</div>' +
+      '</div>' +
+      '<div class="kpi-card">' +
+        '<div class="kpi-label">โควตาช่วง 1 (29–31 ธ.ค. 60%)</div>' +
+        '<input type="text" inputmode="decimal" class="kpi-input" data-kpi="capP1" value="' + fmtInt(st.capP1) + '">' +
+        '<div class="progress-track"><div id="barP1" class="progress-fill ' + (p1Over ? 'over' : (p1Pct >= 90 ? 'warn' : '')) + '" style="width:' + p1Pct + '%"></div></div>' +
+        '<div id="subP1" class="kpi-sub ' + (p1Over ? 'over' : '') + '">สั่งจริง ' + fmtInt(r.p1RegForCalc) + ' / ' + fmtInt(st.capP1) + ' ล.</div>' +
+      '</div>' +
+      '<div class="kpi-card">' +
+        '<div class="kpi-label">โควตาช่วง 2 (1–3 ม.ค. 40%)</div>' +
+        '<input type="text" inputmode="decimal" class="kpi-input" data-kpi="capP2" value="' + fmtInt(st.capP2) + '">' +
+        '<div class="progress-track"><div id="barP2" class="progress-fill ' + (p2Over ? 'over' : (p2Pct >= 90 ? 'warn' : '')) + '" style="width:' + p2Pct + '%"></div></div>' +
+        '<div id="subP2" class="kpi-sub ' + (p2Over ? 'over' : '') + '">สั่งจริง ' + fmtInt(r.p2RegForCalc) + ' / ' + fmtInt(st.capP2) + ' ล.</div>' +
+      '</div>' +
+      '<div class="kpi-card">' +
+        '<div class="kpi-label">คาดการณ์เคลียร์ OR (ก.พ. 70)</div>' +
+        '<div id="valSettle" class="kpi-value ' + (r.netRefund >= 0 ? 'emerald' : 'amber') + '">' + (r.netRefund >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(r.netRefund)) + '</div>' +
+        '<div id="subSettle" class="kpi-sub">' + (r.netRefund >= 0 ? 'โอนคืนสุทธิหลังหัก 3%' : 'OR หักคืนผ่านส่วนลดหน้าตั๋ว') + '</div>' +
+      '</div>' +
+      '<div class="kpi-card">' +
+        '<div class="kpi-label">ยอดตุน 5 ม.ค. (ขึ้นราคา 6 ม.ค.)</div>' +
+        '<div id="valD5" class="kpi-value emerald">' + fmtInt(r.totAll.d5) + ' ล.</div>' +
+        '<div class="kpi-sub">เติมถึง ' + s.stockUpPct + '% ความจุหลุม</div>' +
+      '</div>';
+  }
+
+  function fmtCell(val, isPast, extraCls) {
+    if (isPast || val <= 0) return '<span class="val-muted">—</span>';
+    return '<span class="' + (extraCls || 'val-strong') + '">' + fmtInt(val) + '</span>';
+  }
+
+  function fmtD5Cell(calc) {
+    if (calc.order5 <= 0) return '<span class="val-muted">—</span>';
+    var warnHtml = '';
+    if (calc.warnUllage5) {
+      var tip = 'พื้นที่ว่างเช้า 5 ม.ค. เหลือประมาณ ' + fmtInt(calc.morningSpace5) + ' ล. แนะนำให้ลงรอบบ่าย/เย็น หรือแบ่งลง 2 เที่ยวเพื่อป้องกันล้นหลุม';
+      warnHtml = '<span class="ullage-warn" title="' + escHtml(tip) + '">⚠</span>';
+    }
+    return '<span class="val-emerald">' + fmtInt(calc.order5) + '</span>' + warnHtml;
+  }
+
+  function renderMainWorkspace() {
+    var idx = state.stockDateIdx;
+    var s = state.settings;
+    var dateShort = DATES[idx].short;
+    document.getElementById('mainCardSubtitle').textContent =
+      'ลดราคา 1 บ. วันที่ 30 ธ.ค. · เน้นลง 30–31 ธ.ค. · ตุน ' + s.stockUpPct + '% วันที่ 5 ม.ค. รับขึ้นราคา 6 ม.ค.';
+
+    if (state.activeView === 'GROUP') {
+      document.getElementById('mainCardTitle').textContent = 'สรุปแผนสั่งซื้อรวมทุกสถานี (ลิตร)';
+      elBtnProducts.style.display = 'none';
+      var tRows = '';
+      var mCards = '';
+      var g = calculateGroupSummary(idx, s);
+
+      state.stations.forEach(function(st) {
+        var r = calculateStation(st, idx, s);
+        tRows += '<tr>' +
+          '<td><strong>' + escHtml(st.name) + '</strong></td>' +
+          '<td>' + fmtInt(st.capP1) + '</td>' +
+          '<td>' + fmtInt(st.capP2) + '</td>' +
+          '<td>' + fmtCell(r.totAll.pre29, idx > 2) + '</td>' +
+          '<td>' + fmtCell(r.totAll.d29, idx > 3) + '</td>' +
+          '<td>' + fmtCell(r.totAll.d30_31, idx > 5) + '</td>' +
+          '<td>' + fmtCell(r.totAll.p2, idx > 8) + '</td>' +
+          '<td>' + fmtCell(r.totAll.d4, idx > 9) + '</td>' +
+          '<td>' + fmtCell(r.totAll.d5, false, 'val-emerald') + '</td>' +
+          '<td class="' + (r.netRefund >= 0 ? 'val-emerald' : 'val-amber') + '">' + (r.netRefund >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(r.netRefund)) + '</td>' +
+        '</tr>';
+
+        mCards += '<div class="m-card">' +
+          '<div class="m-card-head"><strong>' + escHtml(st.name) + '</strong><span class="' + (r.netRefund >= 0 ? 'val-emerald' : 'val-amber') + '">' + (r.netRefund >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(r.netRefund)) + '</span></div>' +
+          '<div class="m-orders">' +
+            '<div class="m-ord-item"><div class="m-ord-lbl">ก่อน 29</div><div class="m-ord-val">' + fmtCell(r.totAll.pre29, idx > 2) + '</div></div>' +
+            '<div class="m-ord-item"><div class="m-ord-lbl">29 ธ.ค.</div><div class="m-ord-val">' + fmtCell(r.totAll.d29, idx > 3) + '</div></div>' +
+            '<div class="m-ord-item"><div class="m-ord-lbl">30–31 ธ.ค.</div><div class="m-ord-val">' + fmtCell(r.totAll.d30_31, idx > 5) + '</div></div>' +
+            '<div class="m-ord-item"><div class="m-ord-lbl">1–3 ม.ค.</div><div class="m-ord-val">' + fmtCell(r.totAll.p2, idx > 8) + '</div></div>' +
+            '<div class="m-ord-item"><div class="m-ord-lbl">4 ม.ค.</div><div class="m-ord-val">' + fmtCell(r.totAll.d4, idx > 9) + '</div></div>' +
+            '<div class="m-ord-item highlight"><div class="m-ord-lbl">ตุน 5 ม.ค.</div><div class="m-ord-val">' + fmtCell(r.totAll.d5, false, 'val-emerald') + '</div></div>' +
+          '</div></div>';
+      });
+
+      elDesktopWrap.innerHTML = '<table class="plan-table"><thead><tr>' +
+        '<th>สถานี</th><th>โควตา 60%</th><th>โควตา 40%</th><th>ก่อน 29</th><th>29 ธ.ค.</th><th>30–31 ธ.ค.</th><th>1–3 ม.ค.</th><th>4 ม.ค.</th><th>ตุน 5 ม.ค. (' + s.stockUpPct + '%)</th><th style="color:var(--text-sec);">เคลียร์ ก.พ. 70</th>' +
+        '</tr></thead><tbody>' + tRows + '</tbody><tfoot><tr>' +
+        '<td>รวมทั้งหมด (' + state.stations.length + ' สถานี)</td><td>' + fmtInt(g.sumCap1) + '</td><td>' + fmtInt(g.sumCap2) + '</td>' +
+        '<td>' + fmtCell(g.pre29, idx > 2) + '</td><td>' + fmtCell(g.d29, idx > 3) + '</td><td>' + fmtCell(g.d30_31, idx > 5) + '</td>' +
+        '<td>' + fmtCell(g.p2, idx > 8) + '</td><td>' + fmtCell(g.d4, idx > 9) + '</td><td>' + fmtCell(g.d5, false, 'val-emerald') + '</td>' +
+        '<td class="' + (g.netRefund >= 0 ? 'val-emerald' : 'val-amber') + '">' + (g.netRefund >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(g.netRefund)) + '</td>' +
+        '</tr></tfoot></table>';
+      elMobileWrap.innerHTML = mCards;
+      renderDetailsTable();
+      return;
+    }
+
+    document.getElementById('mainCardTitle').textContent = 'ข้อมูลหลุมน้ำมัน และแผนสั่งซื้อแนะนำ (ลิตร)';
+    elBtnProducts.style.display = 'inline-flex';
+    var st = getActiveStation();
+    var res = calculateStation(st, idx, s);
+    var tbody = '';
+    var mHtml = '';
+
+    res.rows.forEach(function(item) {
+      var p = item.meta;
+      var d = item.data;
+      var c = item.calc;
+      var warnOver = d.stock > d.capacity ? ' warn-over' : '';
+      var badge = p.promoEligible ? '' : ' <span class="badge-nonpromo">ไม่ร่วมโปรฯ</span>';
+
+      tbody += '<tr data-row-pid="' + p.id + '">' +
+        '<td><span class="prod-cell"><span class="dot" style="background:' + p.dot + '"></span>' + escHtml(p.name) + badge + '</span></td>' +
+        '<td><input type="text" inputmode="decimal" class="num-input" data-pid="' + p.id + '" data-field="capacity" value="' + fmtInt(d.capacity) + '"></td>' +
+        '<td><input type="text" inputmode="decimal" class="num-input' + warnOver + '" data-pid="' + p.id + '" data-field="stock" value="' + fmtInt(d.stock) + '" title="' + (warnOver ? 'สต็อกมากกว่าความจุหลุม' : '') + '"></td>' +
+        '<td><input type="text" inputmode="decimal" class="num-input" data-pid="' + p.id + '" data-field="avgDaily" value="' + fmtInt(d.avgDaily) + '"></td>' +
+        '<td data-out="pre29">' + fmtCell(c.orderPre29, idx > 2) + '</td>' +
+        '<td data-out="d29">' + fmtCell(c.order29, idx > 3) + '</td>' +
+        '<td data-out="d30_31">' + fmtCell(c.order30_31, idx > 5) + '</td>' +
+        '<td data-out="p2">' + fmtCell(c.order1_3, idx > 8) + '</td>' +
+        '<td data-out="d4">' + fmtCell(c.order4, idx > 9) + '</td>' +
+        '<td data-out="d5">' + fmtD5Cell(c) + '</td>' +
+      '</tr>';
+
+      mHtml += '<div class="m-card" data-mcard-pid="' + p.id + '">' +
+        '<div class="m-card-head"><span class="prod-cell"><span class="dot" style="background:' + p.dot + '"></span>' + escHtml(p.name) + badge + '</span></div>' +
+        '<div class="m-inputs">' +
+          '<div class="m-field"><label>ความจุหลุม</label><input type="text" inputmode="decimal" class="num-input" data-pid="' + p.id + '" data-field="capacity" value="' + fmtInt(d.capacity) + '"></div>' +
+          '<div class="m-field"><label>สต็อกเช้า ' + dateShort + '</label><input type="text" inputmode="decimal" class="num-input' + warnOver + '" data-pid="' + p.id + '" data-field="stock" value="' + fmtInt(d.stock) + '"></div>' +
+          '<div class="m-field"><label>ขายเฉลี่ย/วัน</label><input type="text" inputmode="decimal" class="num-input" data-pid="' + p.id + '" data-field="avgDaily" value="' + fmtInt(d.avgDaily) + '"></div>' +
+        '</div>' +
+        '<div class="m-orders">' +
+          '<div class="m-ord-item"><div class="m-ord-lbl">ก่อน 29</div><div class="m-ord-val" data-mout="pre29">' + fmtCell(c.orderPre29, idx > 2) + '</div></div>' +
+          '<div class="m-ord-item"><div class="m-ord-lbl">29 ธ.ค.</div><div class="m-ord-val" data-mout="d29">' + fmtCell(c.order29, idx > 3) + '</div></div>' +
+          '<div class="m-ord-item"><div class="m-ord-lbl">30–31 ธ.ค.</div><div class="m-ord-val" data-mout="d30_31">' + fmtCell(c.order30_31, idx > 5) + '</div></div>' +
+          '<div class="m-ord-item"><div class="m-ord-lbl">1–3 ม.ค.</div><div class="m-ord-val" data-mout="p2">' + fmtCell(c.order1_3, idx > 8) + '</div></div>' +
+          '<div class="m-ord-item"><div class="m-ord-lbl">4 ม.ค.</div><div class="m-ord-val" data-mout="d4">' + fmtCell(c.order4, idx > 9) + '</div></div>' +
+          '<div class="m-ord-item highlight"><div class="m-ord-lbl">ตุน 5 ม.ค. (' + s.stockUpPct + '%)</div><div class="m-ord-val" data-mout="d5">' + fmtD5Cell(c) + '</div></div>' +
+        '</div></div>';
+    });
+
+    var tfoot = '<tr id="footAll">' +
+      '<td colspan="4">รวมยอดสั่งซื้อทั้งหมด</td>' +
+      '<td data-ft="pre29">' + fmtCell(res.totAll.pre29, idx > 2) + '</td>' +
+      '<td data-ft="d29">' + fmtCell(res.totAll.d29, idx > 3) + '</td>' +
+      '<td data-ft="d30_31">' + fmtCell(res.totAll.d30_31, idx > 5) + '</td>' +
+      '<td data-ft="p2">' + fmtCell(res.totAll.p2, idx > 8) + '</td>' +
+      '<td data-ft="d4">' + fmtCell(res.totAll.d4, idx > 9) + '</td>' +
+      '<td data-ft="d5">' + fmtCell(res.totAll.d5, false, 'val-emerald') + '</td>' +
+    '</tr>';
+
+    if (res.hasPremium) {
+      tfoot += '<tr id="footReg" class="sub-total-row">' +
+        '<td colspan="4">รวมเฉพาะเกรดมาตรฐาน (นับโควตา OR 60:40)</td>' +
+        '<td data-fr="pre29">' + fmtCell(res.totReg.pre29, idx > 2) + '</td>' +
+        '<td data-fr="d29">' + fmtCell(res.totReg.d29, idx > 3) + '</td>' +
+        '<td data-fr="d30_31">' + fmtCell(res.totReg.d30_31, idx > 5) + '</td>' +
+        '<td data-fr="p2">' + fmtCell(res.totReg.p2, idx > 8) + '</td>' +
+        '<td data-fr="d4">' + fmtCell(res.totReg.d4, idx > 9) + '</td>' +
+        '<td data-fr="d5">' + fmtCell(res.totReg.d5, false) + '</td>' +
+      '</tr>';
+    }
+
+    elDesktopWrap.innerHTML = '<table class="plan-table"><thead><tr>' +
+      '<th>ผลิตภัณฑ์</th><th>ความจุหลุม</th><th>สต็อกเช้า ' + dateShort + '</th><th>ขายเฉลี่ย/วัน</th>' +
+      '<th>ก่อน 29</th><th>29 ธ.ค.</th><th>30–31 ธ.ค.</th><th>1–3 ม.ค.</th><th>4 ม.ค.</th><th>ตุน 5 ม.ค. (' + s.stockUpPct + '%)</th>' +
+      '</tr></thead><tbody>' + tbody + '</tbody><tfoot>' + tfoot + '</tfoot></table>';
+
+    elMobileWrap.innerHTML = mHtml;
+    renderDetailsTable();
+  }
+
+  function renderDetailsTable() {
+    var idx = state.stockDateIdx;
+    var s = state.settings;
+    var isGroup = state.activeView === 'GROUP';
+    var data = isGroup ? calculateGroupSummary(idx, s) : calculateStation(getActiveStation(), idx, s);
+
+    var html =
+      '<div class="dt-row"><span>ยอดขายเข้าเงื่อนไข 1–400 ล. (' + s.eligiblePct + '%)</span><span class="dt-val">' + fmtInt(data.eligSales) + ' ล.</span></div>' +
+      '<div class="dt-row"><span>ส่วนลด POS 1.00 บ./ล.</span><span class="dt-val">฿' + fmtInt(data.posDiscount) + '</span></div>' +
+      '<div class="dt-row"><span>ส่วนลดหน้าคลัง 0.80 บ./ล. (' + fmtInt(data.cappedDepotVol) + ' ล.)</span><span class="dt-val">-฿' + fmtInt(data.depotDiscount) + '</span></div>' +
+      '<div class="dt-row"><span>ส่วนต่างรวม VAT</span><span class="dt-val">' + (data.grossDiff >= 0 ? '฿' : '-฿') + fmtInt(Math.abs(data.grossDiff)) + '</span></div>';
+
+    if (data.exVat > 0 || (!isGroup && data.grossDiff >= 0)) {
+      html +=
+        '<div class="dt-row"><span>ฐานไม่รวม VAT (÷ 1.07' + (isGroup ? ' เฉพาะสถานีได้คืน' : '') + ')</span><span class="dt-val">฿' + fmtInt(data.exVat) + '</span></div>' +
+        '<div class="dt-row"><span>หักภาษี ณ ที่จ่าย 3%</span><span class="dt-val amber">-฿' + fmtInt(data.wht) + '</span></div>';
+    }
+
+    html += '<div class="dt-sep"></div>';
+    if (data.netRefund >= 0) {
+      html += '<div class="dt-row dt-summary"><span>ยอดโอนคืนสุทธิ ก.พ. 70' + (isGroup ? ' (รวมรายสถานี)' : '') + '</span><span class="dt-val emerald">+฿' + fmtInt(data.netRefund) + '</span></div>';
+    } else {
+      html += '<div class="dt-row dt-summary"><span>ยอดหักคืนผ่านส่วนลดหน้าตั๋ว' + (isGroup ? ' (รวมรายสถานี)' : '') + '</span><span class="dt-val amber">-฿' + fmtInt(Math.abs(data.netRefund)) + '</span></div>';
+    }
+    elDetailsLiveTable.innerHTML = html;
+  }
+
+  /* Live update without rebuilding DOM inputs (preserves cursor & focus) */
+  function updateLiveMetricsWithoutBlur() {
+    if (state.activeView === 'GROUP') { renderAll(); return; }
+    var st = getActiveStation();
+    var idx = state.stockDateIdx;
+    var s = state.settings;
+    var res = calculateStation(st, idx, s);
+
+    var p1Over = res.p1RegForCalc > st.capP1;
+    var p2Over = res.p2RegForCalc > st.capP2;
+    var p1Pct = st.capP1 > 0 ? Math.min(100, Math.round((res.p1RegForCalc / st.capP1) * 100)) : 0;
+    var p2Pct = st.capP2 > 0 ? Math.min(100, Math.round((res.p2RegForCalc / st.capP2) * 100)) : 0;
+
+    var barP1 = document.getElementById('barP1');
+    var subP1 = document.getElementById('subP1');
+    if (barP1 && subP1) {
+      barP1.style.width = p1Pct + '%';
+      barP1.className = 'progress-fill ' + (p1Over ? 'over' : (p1Pct >= 90 ? 'warn' : ''));
+      subP1.className = 'kpi-sub ' + (p1Over ? 'over' : '');
+      subP1.textContent = 'สั่งจริง ' + fmtInt(res.p1RegForCalc) + ' / ' + fmtInt(st.capP1) + ' ล.';
+    }
+    var barP2 = document.getElementById('barP2');
+    var subP2 = document.getElementById('subP2');
+    if (barP2 && subP2) {
+      barP2.style.width = p2Pct + '%';
+      barP2.className = 'progress-fill ' + (p2Over ? 'over' : (p2Pct >= 90 ? 'warn' : ''));
+      subP2.className = 'kpi-sub ' + (p2Over ? 'over' : '');
+      subP2.textContent = 'สั่งจริง ' + fmtInt(res.p2RegForCalc) + ' / ' + fmtInt(st.capP2) + ' ล.';
+    }
+    var valSettle = document.getElementById('valSettle');
+    var subSettle = document.getElementById('subSettle');
+    if (valSettle && subSettle) {
+      valSettle.className = 'kpi-value ' + (res.netRefund >= 0 ? 'emerald' : 'amber');
+      valSettle.textContent = (res.netRefund >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(res.netRefund));
+      subSettle.textContent = res.netRefund >= 0 ? 'โอนคืนสุทธิหลังหัก 3%' : 'OR หักคืนผ่านส่วนลดหน้าตั๋ว';
+    }
+    var valD5 = document.getElementById('valD5');
+    if (valD5) valD5.textContent = fmtInt(res.totAll.d5) + ' ล.';
+
+    res.rows.forEach(function(item) {
+      var pid = item.meta.id;
+      var c = item.calc;
+      var isOverCap = item.data.stock > item.data.capacity;
+      document.querySelectorAll('input[data-pid="' + pid + '"][data-field="stock"]').forEach(function(el) {
+        el.classList.toggle('warn-over', isOverCap);
+      });
+
+      var tr = elDesktopWrap.querySelector('tr[data-row-pid="' + pid + '"]');
+      if (tr) {
+        tr.querySelector('[data-out="pre29"]').innerHTML = fmtCell(c.orderPre29, idx > 2);
+        tr.querySelector('[data-out="d29"]').innerHTML = fmtCell(c.order29, idx > 3);
+        tr.querySelector('[data-out="d30_31"]').innerHTML = fmtCell(c.order30_31, idx > 5);
+        tr.querySelector('[data-out="p2"]').innerHTML = fmtCell(c.order1_3, idx > 8);
+        tr.querySelector('[data-out="d4"]').innerHTML = fmtCell(c.order4, idx > 9);
+        tr.querySelector('[data-out="d5"]').innerHTML = fmtD5Cell(c);
+      }
+      var mc = elMobileWrap.querySelector('.m-card[data-mcard-pid="' + pid + '"]');
+      if (mc) {
+        mc.querySelector('[data-mout="pre29"]').innerHTML = fmtCell(c.orderPre29, idx > 2);
+        mc.querySelector('[data-mout="d29"]').innerHTML = fmtCell(c.order29, idx > 3);
+        mc.querySelector('[data-mout="d30_31"]').innerHTML = fmtCell(c.order30_31, idx > 5);
+        mc.querySelector('[data-mout="p2"]').innerHTML = fmtCell(c.order1_3, idx > 8);
+        mc.querySelector('[data-mout="d4"]').innerHTML = fmtCell(c.order4, idx > 9);
+        mc.querySelector('[data-mout="d5"]').innerHTML = fmtD5Cell(c);
+      }
+    });
+
+    var footAll = document.getElementById('footAll');
+    if (footAll) {
+      footAll.querySelector('[data-ft="pre29"]').innerHTML = fmtCell(res.totAll.pre29, idx > 2);
+      footAll.querySelector('[data-ft="d29"]').innerHTML = fmtCell(res.totAll.d29, idx > 3);
+      footAll.querySelector('[data-ft="d30_31"]').innerHTML = fmtCell(res.totAll.d30_31, idx > 5);
+      footAll.querySelector('[data-ft="p2"]').innerHTML = fmtCell(res.totAll.p2, idx > 8);
+      footAll.querySelector('[data-ft="d4"]').innerHTML = fmtCell(res.totAll.d4, idx > 9);
+      footAll.querySelector('[data-ft="d5"]').innerHTML = fmtCell(res.totAll.d5, false, 'val-emerald');
+    }
+    var footReg = document.getElementById('footReg');
+    if (footReg) {
+      footReg.querySelector('[data-fr="pre29"]').innerHTML = fmtCell(res.totReg.pre29, idx > 2);
+      footReg.querySelector('[data-fr="d29"]').innerHTML = fmtCell(res.totReg.d29, idx > 3);
+      footReg.querySelector('[data-fr="d30_31"]').innerHTML = fmtCell(res.totReg.d30_31, idx > 5);
+      footReg.querySelector('[data-fr="p2"]').innerHTML = fmtCell(res.totReg.p2, idx > 8);
+      footReg.querySelector('[data-fr="d4"]').innerHTML = fmtCell(res.totReg.d4, idx > 9);
+      footReg.querySelector('[data-fr="d5"]').innerHTML = fmtCell(res.totReg.d5, false);
+    }
+
+    renderDetailsTable();
+  }
+
+  function renderAll() {
+    elDateSelect.value = String(state.stockDateIdx);
+    updateStorageIndicators();
+    renderStationTabs();
+    renderKpis();
+    renderMainWorkspace();
+  }
+
+  /* =========================================================
+     SLIDE-OVER TIMELINE DRAWER (PROGRESSIVE DISCLOSURE)
+     ========================================================= */
+  function openTimeline() {
+    var idx = state.stockDateIdx;
+    var s = state.settings;
+    var isGroup = state.activeView === 'GROUP';
+    var titleStr, pre29, d29, d30_31, p2, d4, d5, p1Reg, p2Reg, cap1, cap2;
+    var stockLossSaved, netSettle, eligVol, posDisc, capVol, depotDisc, diff, exVat, wht;
+    var hasPrem, ullageWarnList, snap;
+
+    if (isGroup) {
+      var g = calculateGroupSummary(idx, s);
+      titleStr = 'ภาพรวมทุกสถานี (' + state.stations.length + ' แห่ง) · สต็อกเช้า ' + DATES[idx].label;
+      hasPrem = g.hasPremium; ullageWarnList = g.ullageWarnList;
+      pre29 = g.pre29; d29 = g.d29; d30_31 = g.d30_31; p2 = g.p2; d4 = g.d4; d5 = g.d5;
+      p1Reg = g.sumP1; p2Reg = g.sumP2; cap1 = g.sumCap1; cap2 = g.sumCap2;
+      stockLossSaved = g.snap.stockLossSaved;
+      eligVol = g.eligSales; posDisc = g.posDiscount; capVol = g.cappedDepotVol; depotDisc = g.depotDiscount;
+      diff = g.grossDiff; exVat = g.exVat; wht = g.wht; netSettle = g.netRefund;
+      snap = g.snap;
+    } else {
+      var st = getActiveStation();
+      var r = calculateStation(st, idx, s);
+      titleStr = st.name + ' · สต็อกเช้า ' + DATES[idx].label;
+      hasPrem = r.hasPremium; ullageWarnList = r.ullageWarnList;
+      pre29 = r.totAll.pre29; d29 = r.totAll.d29; d30_31 = r.totAll.d30_31;
+      p2 = r.totAll.p2; d4 = r.totAll.d4; d5 = r.totAll.d5;
+      p1Reg = r.p1RegForCalc; p2Reg = r.p2RegForCalc;
+      cap1 = st.capP1; cap2 = st.capP2;
+      stockLossSaved = r.snap.stockLossSaved;
+      eligVol = r.eligSales; posDisc = r.posDiscount;
+      capVol = r.cappedDepotVol; depotDisc = r.depotDiscount;
+      diff = r.grossDiff; exVat = r.exVat; wht = r.wht; netSettle = r.netRefund;
+      snap = r.snap;
+    }
+
+    document.getElementById('tlSubtitle').textContent = titleStr;
+    document.getElementById('tlFootParams').textContent =
+      'โต +' + s.growthPct + '% · 1–400 ล. ' + s.eligiblePct + '% · Safety ' + s.safetyDays + ' วัน · ตุน ' + s.stockUpPct + '%';
+
+    var btnToggleAll = document.getElementById('btnToggleAllTl');
+    btnToggleAll.textContent = 'ขยายทั้งหมด';
+    btnToggleAll.dataset.expanded = '0';
+
+    var chevronSvg = '<svg class="tl-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+    var dotCls = function(a, b) { return idx > b ? 'past' : (idx >= a && idx <= b ? 'now' : ''); };
+    var statusText = function(a, b) { return idx > b ? 'ผ่านมาแล้ว' : (idx >= a && idx <= b ? 'กำลังดำเนินการ' : 'แผนล่วงหน้า'); };
+    var fmtVal = function(v, isPast, cls) {
+      if (isPast || v <= 0) return '<div class="tl-val muted">—</div>';
+      return '<div class="tl-val' + (cls ? ' ' + cls : '') + '">' + fmtInt(v) + ' ล.</div>';
+    };
+
+    var overP1 = p1Reg > cap1 ? (p1Reg - cap1) : 0;
+    var overP2 = p2Reg > cap2 ? (p2Reg - cap2) : 0;
+    var p1Pct = cap1 > 0 ? Math.round((p1Reg / cap1) * 100) : 0;
+    var p2Pct = cap2 > 0 ? Math.round((p2Reg / cap2) * 100) : 0;
+    var premNote = hasPrem ? 'หมายเหตุ: ผลิตภัณฑ์เกรดพรีเมียม (ซูเปอร์เพาเวอร์) ถูกคำนวณแผนลงน้ำมันตามปกติ แต่ไม่นับรวมในโควตา OR 60:40 และยอดเคลียร์ส่วนต่าง ก.พ. 70' : '';
+    var ullageNote = ullageWarnList.length > 0
+      ? 'คำเตือนพื้นที่หลุมช่วงเช้า (⚠): ' + ullageWarnList.join(', ') + ' มียอดตุนสูงกว่าพื้นที่ว่างเช้าวันที่ 5 ม.ค. แนะนำให้จัดรอบลงช่วงบ่าย/เย็น หรือแบ่งลง 2 เที่ยวเพื่อป้องกันล้นหลุม'
+      : 'คำนวณเฉพาะหลุมที่มียอดขายเฉลี่ยต่อวันมากกว่า 0 ลิตร (หลุมที่ยอดขายเป็น 0 จะไม่ถูกสั่งตุน)';
+
+    function buildStage(cfg) {
+      var noteHtml = cfg.note ? '<div class="tl-note-box' + (cfg.noteWarn ? ' warn' : '') + '">' + cfg.note + '</div>' : '';
+      return '<details class="tl-stage' + (cfg.isPast ? ' is-past' : '') + '">' +
+        '<span class="tl-dot ' + cfg.dot + '"></span>' +
+        '<summary class="tl-stage-summary">' +
+          '<div class="tl-left"><div class="tl-title">' + cfg.title + '</div><div class="tl-reason">' + cfg.takeaway + '</div></div>' +
+          '<div class="tl-right"><div class="tl-val-wrap">' + cfg.valHtml + (cfg.capTag || '') + '</div>' + chevronSvg + '</div>' +
+        '</summary>' +
+        '<div class="tl-panel">' +
+          '<div><span class="tl-status-pill' + (cfg.dot === 'now' ? ' now' : '') + '">' + cfg.status + '</span><div class="tl-sec-text">' + cfg.rationale + '</div></div>' +
+          '<div><div class="tl-sec-label">สูตรคำนวณ (Mathematical Model)</div><div class="tl-formula-box">' + cfg.formula + '</div></div>' +
+          noteHtml +
+        '</div>' +
+      '</details>';
+    }
+
+    var settleFormula = 'Diff = (Promo5Day_Reg × ' + s.eligiblePct + '% × 1.00) − (InCapVol_Reg × 0.80)\n' +
+      '• ส่วนลด POS (' + fmtInt(eligVol) + ' ล.): ฿' + fmtInt(posDisc) + '\n' +
+      '• ส่วนลดหน้าคลัง (' + fmtInt(capVol) + ' ล.): -฿' + fmtInt(depotDisc) + '\n' +
+      '• ส่วนต่างรวม VAT: ' + (diff >= 0 ? '฿' : '-฿') + fmtInt(Math.abs(diff));
+    if (exVat > 0 || (!isGroup && diff >= 0)) {
+      settleFormula += '\n• ExVAT (÷ 1.07' + (isGroup ? ' รายสถานี' : '') + ') = ฿' + fmtInt(exVat) +
+        '\n• WHT_3% = -฿' + fmtInt(wht);
+    }
+    settleFormula += '\n• ยอดเคลียร์สุทธิ' + (isGroup ? ' (รวมรายสถานี)' : '') + ' = ' + (netSettle >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(netSettle));
+
+    var html =
+      buildStage({
+        dot: dotCls(0, 2), isPast: idx > 2, status: statusText(0, 2),
+        title: '26–28 ธ.ค. 69 · ลดสต็อกก่อนโปรฯ (Lean Pre-Promo)',
+        takeaway: 'ระบายน้ำมันต้นทุนเดิมให้เหลือจุดปลอดภัยก่อนวันที่ 29',
+        valHtml: fmtVal(pre29, idx > 2),
+        rationale: 'ระบายน้ำมันต้นทุนเต็มที่ยังไม่ได้รับส่วนลดหน้าคลังให้เหลือต่ำที่สุดเท่าจุดปลอดภัย (Safety Stock) ก่อนเข้าสู่วันที่ 29 ธ.ค. เพื่อลดความเสี่ยง Stock Loss เมื่อราคาลดลง 1 บาทในวันที่ 30 ธ.ค.',
+        formula: 'SafetyStock = round(Daily × ' + s.safetyDays + ' วัน)\nOrder_Pre29 = max(0, SafetyStock + Demand_Pre29 − Stock_Start)\n• สต็อกเริ่มต้น: ' + fmtInt(snap.stockStart) + ' ล. | คาดการณ์สิ้น 28 ธ.ค.: ' + fmtInt(snap.stockEnd28) + ' ล.',
+        note: 'หลุมที่กรอกยอดขายเฉลี่ยต่อวันเป็น 0 จะไม่ถูกสั่งซื้ออัตโนมัติ (แสดงเป็น —)'
+      }) +
+      buildStage({
+        dot: dotCls(3, 3), isPast: idx > 3, status: statusText(3, 3),
+        title: '29 ธ.ค. 69 · แบ่งลงวันเดียว เลี่ยงขาดทุนราคาลง',
+        takeaway: 'สั่งพอขายเฉพาะวันที่ 29 แล้วเลื่อนยอดวันที่ 30 ไปลงหลังลดราคา',
+        valHtml: fmtVal(d29, idx > 3),
+        rationale: 'แม้โควตาส่วนลดหน้าคลัง 0.80 บ./ล. จะเริ่มตั้งแต่ 00.01 น. วันที่ 29 ธ.ค. แต่ไม่ควรตุนเต็มหลุมในวันนี้ เพราะราคาน้ำมันจะปรับลดลง 1 บาทในวันที่ 30 ธ.ค. ระบบจึงสั่งเฉพาะพอขายวันที่ 29 ธ.ค. วันเดียว และใช้ Safety Stock เป็นกันชนเช้าวันที่ 30 ธ.ค.',
+        formula: 'Order_29 = max(0, SafetyStock + Daily − StockEnd_28)\n• เลื่อนยอดขายวันที่ 30 ไปลงหลังลดราคา ประหยัด Stock Loss ≈ ฿' + fmtInt(stockLossSaved),
+        note: idx <= 3 && stockLossSaved > 0 ? 'การแบ่งรอบลง (Split-Order) ช่วยประหยัดต้นทุนจาก Stock Loss ได้ประมาณ ฿' + fmtInt(stockLossSaved) : ''
+      }) +
+      buildStage({
+        dot: dotCls(4, 5), isPast: idx > 5, status: statusText(4, 5),
+        title: '30–31 ธ.ค. 69 · ลงก้อนหลักหลังราคาลง 1 บ. (Cap 60%)',
+        takeaway: 'รับทั้งต้นทุนเนื้อน้ำมันลด 1 บ. + ส่วนลดหน้าคลัง 0.80 บ.',
+        valHtml: fmtVal(d30_31, idx > 5),
+        capTag: overP1 > 0 ? '<div class="tl-cap-tag"><span class="tl-cap-dot"></span>เกินโควตา ' + fmtInt(overP1) + ' ล.</div>' : '',
+        rationale: 'จังหวะที่คุ้มค่าที่สุดของช่วงโปรโมชัน ได้รับทั้งต้นทุนเนื้อน้ำมันที่ปรับลดลง 1 บาท/ลิตร และส่วนลดหน้าคลัง 0.80 บาท/ลิตร พร้อมกัน รองรับยอดขายช่วงโปรฯ ที่เติบโต +' + s.growthPct + '%',
+        formula: 'PromoDaily = round(Daily × (1 + ' + s.growthPct + '%))\nOrder_30_31 = max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_29)\n• เทียบโควตาช่วง 1 (เกรดมาตรฐาน): ' + fmtInt(p1Reg) + ' / ' + fmtInt(cap1) + ' ล. (' + p1Pct + '%)',
+        note: overP1 > 0 ? 'คำเตือน: ยอดสั่งซื้อเกรดมาตรฐานช่วง 1 เกินโควตา ' + fmtInt(overP1) + ' ลิตร ส่วนเกินไม่ได้รับส่วนลด 0.80 บ./ล. (เสียโอกาส ฿' + fmtInt(Math.round(overP1 * 0.8)) + ')' : premNote,
+        noteWarn: overP1 > 0
+      }) +
+      buildStage({
+        dot: dotCls(6, 8), isPast: idx > 8, status: statusText(6, 8),
+        title: '1–3 ม.ค. 70 · ลงพอดีขายถึงสิ้นโปรฯ (Cap 40%)',
+        takeaway: 'คุมสต็อกสิ้น 3 ม.ค. ให้อยู่ที่จุดปลอดภัย ไม่ซื้อเกิน POS',
+        valHtml: fmtVal(p2, idx > 8),
+        capTag: overP2 > 0 ? '<div class="tl-cap-tag"><span class="tl-cap-dot"></span>เกินโควตา ' + fmtInt(overP2) + ' ล.</div>' : '',
+        rationale: 'สั่งซื้อน้ำมันให้พอดีกับยอดขายจริงช่วง 1–3 ม.ค. เพื่อจบคืนวันที่ 3 ม.ค. ที่ระดับ Safety Stock ป้องกันการซื้อเกินยอดขาย POS ซึ่งจะถูก OR หักส่วนลดหน้าคลังคืนผ่านส่วนลดหน้าตั๋วภายหลัง',
+        formula: 'Order_1_3 = max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_31)\n• เทียบโควตาช่วง 2 (เกรดมาตรฐาน): ' + fmtInt(p2Reg) + ' / ' + fmtInt(cap2) + ' ล. (' + p2Pct + '%)',
+        note: overP2 > 0 ? 'คำเตือน: ยอดสั่งซื้อเกรดมาตรฐานช่วง 2 เกินโควตา ' + fmtInt(overP2) + ' ลิตร ส่วนเกินไม่ได้รับส่วนลด 0.80 บ./ล. (เสียโอกาส ฿' + fmtInt(Math.round(overP2 * 0.8)) + ')' : premNote,
+        noteWarn: overP2 > 0
+      }) +
+      buildStage({
+        dot: dotCls(9, 9), isPast: idx > 9, status: statusText(9, 9),
+        title: '4 ม.ค. 70 · คุมสต็อกต่ำหลังจบโปรฯ',
+        takeaway: 'เติมแบบ Lean วันต่อวัน เตรียมพื้นที่หลุมก่อนวันตุน',
+        valHtml: fmtVal(d4, idx > 9),
+        rationale: 'หลังจบโปรโมชันลด 1 บาท ยอดขายจะกลับสู่ระดับปกติ ระบบจึงสั่งเติมเฉพาะพอขาย 1 วัน เพื่อรักษาระดับ Safety Stock และเตรียมพื้นที่หลุมให้พร้อมสำหรับวันที่ 5 ม.ค.',
+        formula: 'Order_4 = max(0, SafetyStock + Daily − StockEnd_3Jan)\n• คาดการณ์สต็อกสิ้น 4 ม.ค.: ' + fmtInt(snap.stockEnd4) + ' ล.',
+        note: ''
+      }) +
+      buildStage({
+        dot: dotCls(10, 10), isPast: false, status: statusText(10, 10),
+        title: '5 ม.ค. 70 · สั่งตุน ' + s.stockUpPct + '% รับขึ้นราคา 6 ม.ค.',
+        takeaway: 'เติมเต็ม ' + s.stockUpPct + '% ความจุหลุมเพื่อรับ Stock Gain',
+        valHtml: fmtVal(d5, false, 'emerald'),
+        capTag: ullageWarnList.length > 0 ? '<div class="tl-cap-tag"><span class="tl-cap-dot"></span>ระวังลงรอบเช้า</div>' : '',
+        rationale: 'เนื่องจากราคาน้ำมันมีกำหนดปรับขึ้นในวันที่ 6 ม.ค. ระบบจึงคำนวณยอดสั่งตุนให้ระดับน้ำมันสิ้นวันที่ 5 ม.ค. เต็มที่ ' + s.stockUpPct + '% ของความจุหลุม เพื่อสร้างกำไรส่วนต่างสต็อก (Stock Gain) สูงสุดอย่างปลอดภัยไม่ล้นถัง',
+        formula: 'Target = round(Capacity × ' + (s.stockUpPct / 100).toFixed(2) + ')\nOrder_5 = max(0, Target + Daily − StockEnd_4Jan)\n• คาดการณ์สต็อกสิ้น 5 ม.ค.: ' + fmtInt(snap.stockEnd5) + ' ล.',
+        note: ullageNote,
+        noteWarn: ullageWarnList.length > 0
+      }) +
+      buildStage({
+        dot: '', isPast: false, status: 'สรุปบัญชีหลังจบโปรฯ',
+        title: 'ก.พ. 70 · เคลียร์ส่วนต่างและภาษีกับ OR',
+        takeaway: netSettle >= 0 ? 'OR โอนคืนส่วนต่างสุทธิ (หลัง VAT และ WHT 3%)' : 'OR หักส่วนต่างคืนผ่านส่วนลดหน้าตั๋ว',
+        valHtml: '<div class="tl-val ' + (netSettle >= 0 ? 'emerald' : 'amber') + '">' + (netSettle >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(netSettle)) + '</div>',
+        rationale: 'คำนวณจากยอดขายเกรดมาตรฐานช่วงโปรฯ 5 วันเต็ม (30 ธ.ค.–3 ม.ค.) เฉพาะรายการที่เข้าเงื่อนไข 1–400 ลิตร/ใบเสร็จ (' + s.eligiblePct + '%) หักด้วยส่วนลดหน้าคลัง 0.80 บ./ล. ที่ได้รับแล้วเฉพาะส่วนที่ไม่เกินโควตา 60:40' + (isGroup ? ' (คำนวณภาษีแยกทีละสถานีแล้วนำมารวมกัน)' : ''),
+        formula: settleFormula,
+        note: 'ห้ามให้ส่วนลดลูกค้ากรอกถังเด็ดขาด (ต้องกดเอา ✓ ออกบน POS) เพื่อป้องกันการถูก OR ตัดสิทธิ์สนับสนุนส่วนลดย้อนหลัง'
+      });
+
+    document.getElementById('timelineBody').innerHTML = '<div class="tl-list">' + html + '</div>';
+    document.getElementById('timelineOverlay').classList.add('open');
+  }
+
+  /* =========================================================
+     PRINT / PDF & CSV EXPORT
+     ========================================================= */
+  function generatePrintReport() {
+    var idx = state.stockDateIdx;
+    var dateLbl = DATES[idx].label;
+    var s = state.settings;
+    var isGroup = state.activeView === 'GROUP';
+    var titleText = isGroup ? 'ภาพรวมทุกสถานี (' + state.stations.length + ' แห่ง)' : getActiveStation().name;
+
+    var temp = document.createElement('div');
+    temp.innerHTML = elDesktopWrap.innerHTML;
+    temp.querySelectorAll('input').forEach(function(inp) {
+      var span = document.createElement('span');
+      span.textContent = inp.value;
+      span.style.fontWeight = '600';
+      inp.parentNode.replaceChild(span, inp);
+    });
+
+    var settleHtml = document.getElementById('detailsBody').innerHTML;
+
+    var reportHtml = '<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>ADP SmartFuel Planner — ' + escHtml(titleText) + '</title>' +
+      '<style>@page{size:A4 landscape;margin:12mm;}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Sarabun","Noto Sans Thai",sans-serif;color:#0F172A;font-size:12px;margin:0;padding:16px;}' +
+      '.bar{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0F172A;padding-bottom:8px;margin-bottom:14px;}' +
+      '.title{font-size:17px;font-weight:700;}.meta{font-size:11.5px;color:#475569;margin-top:2px;}' +
+      '.print-tip{background:#F1F5F9;border:1px solid #CBD5E1;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;}' +
+      '.btn-p{background:#0F172A;color:#fff;border:none;padding:6px 14px;border-radius:6px;font-weight:600;cursor:pointer;}' +
+      'table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;}th,td{padding:7px 8px;border-bottom:1px solid #E2E8F0;text-align:right;}th:first-child,td:first-child{text-align:left;}' +
+      'th{background:#F8FAFC;font-size:11px;color:#475569;}tfoot td{font-weight:700;background:#F8FAFC;}.val-emerald{color:#059669;font-weight:700;}.val-amber{color:#D97706;font-weight:700;}.ullage-warn{color:#D97706;margin-left:3px;}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;}.badge-nonpromo{font-size:10px;background:#F1F5F9;padding:1px 5px;border-radius:99px;margin-left:4px;}' +
+      '.settle-box{margin-top:14px;border:1px solid #E2E8F0;border-radius:10px;padding:14px 18px;}.details-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}.details-rules{font-size:11px;line-height:1.6;color:#475569;}.details-table{font-size:11.5px;}.dt-row{display:flex;justify-content:space-between;margin-bottom:4px;}.dt-sep{height:1px;background:#E2E8F0;margin:5px 0;}.dt-summary{font-weight:700;color:#0F172A;}.dt-val.emerald{color:#059669;font-weight:700;}.dt-val.amber{color:#D97706;font-weight:700;}' +
+      '.disc{margin-top:16px;padding-top:10px;border-top:1px solid #E2E8F0;font-size:10px;color:#64748B;line-height:1.5;}' +
+      '@media print{.print-tip{display:none!important;}body{padding:0;}}</style></head><body>' +
+      '<div class="print-tip"><span>บน iPhone / iPad: กดปุ่มแชร์ (Share) &gt; พิมพ์ (Print) หรือบันทึกเป็น PDF</span><button class="btn-p" onclick="window.print()">พิมพ์ / บันทึก PDF</button></div>' +
+      '<div class="bar"><div><div class="title">ADP SmartFuel Planner — ' + escHtml(titleText) + '</div><div class="meta">สต็อกเช้า: ' + dateLbl + ' · ยอดขายโปรฯ +' + s.growthPct + '% · ตุน 5 ม.ค. ' + s.stockUpPct + '% ความจุ</div></div><div class="meta">พิมพ์เมื่อ: ' + new Date().toLocaleString('th-TH') + '</div></div>' +
+      temp.innerHTML +
+      '<div class="settle-box">' + settleHtml + '</div>' +
+      '<div class="disc"><strong>Disclaimer &amp; Privacy Notice:</strong> ADP SmartFuel Planner is an independent operational planning tool designed for reference and estimation purposes only. Fuel ordering quotas, promotional terms, tax treatments, and settlement calculations should always be verified against official PTTOR announcements and station records. All data entered is processed locally on your device (Local-First) with zero tracking cookies and no external server transmission. The creator assumes no liability for financial or operational decisions made based on this tool.</div>' +
+      '</body></html>';
+
+    var win = null;
+    try { win = window.open('', '_blank'); } catch (e) {}
+    if (win && win.document) {
+      win.document.open();
+      win.document.write(reportHtml);
+      win.document.close();
+    } else {
+      downloadFile('ADP_SmartFuel_Report.html', reportHtml, 'text/html;charset=utf-8');
+      showToast('ดาวน์โหลดไฟล์รายงานแล้ว เปิดไฟล์เพื่อพิมพ์เป็น PDF');
+    }
+  }
+
+  function exportCsv() {
+    var idx = state.stockDateIdx;
+    var dateLbl = DATES[idx].short;
+    var lines = [];
+    if (state.activeView === 'GROUP') {
+      lines.push(['สถานี', 'โควตา 60%', 'โควตา 40%', 'ก่อน 29', '29 ธ.ค.', '30-31 ธ.ค.', '1-3 ม.ค.', '4 ม.ค.', 'ตุน 5 ม.ค.', 'เคลียร์ ก.พ. 70'].join(','));
+      state.stations.forEach(function(st) {
+        var c = calculateStation(st, idx, state.settings);
+        lines.push(['"' + st.name.replace(/"/g, '""') + '"', st.capP1, st.capP2, c.totAll.pre29, c.totAll.d29, c.totAll.d30_31, c.totAll.p2, c.totAll.d4, c.totAll.d5, c.netRefund].join(','));
+      });
+    } else {
+      var st = getActiveStation();
+      var c = calculateStation(st, idx, state.settings);
+      lines.push(['ผลิตภัณฑ์', 'ความจุหลุม', 'สต็อกเช้า ' + dateLbl, 'ขายเฉลี่ย/วัน', 'ก่อน 29', '29 ธ.ค.', '30-31 ธ.ค.', '1-3 ม.ค.', '4 ม.ค.', 'ตุน 5 ม.ค.'].join(','));
+      c.rows.forEach(function(r) {
+        lines.push(['"' + r.meta.name + '"', r.data.capacity, r.data.stock, r.data.avgDaily, r.calc.orderPre29, r.calc.order29, r.calc.order30_31, r.calc.order1_3, r.calc.order4, r.calc.order5].join(','));
+      });
+    }
+    downloadFile('ADP_SmartFuel_Plan.csv', '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
+    showToast('ส่งออกไฟล์ Excel (CSV) เรียบร้อยแล้ว');
+  }
+
+  function downloadFile(filename, content, mime) {
+    var blob = new Blob([content], { type: mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  /* =========================================================
+     MODALS HELPERS
+     ========================================================= */
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  function openConfirm(title, message, onOk) {
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmMessage').textContent = message;
+    confirmCallback = onOk;
+    openModal('modalConfirm');
+  }
+
+  function openProductManager() {
+    var st = getActiveStation();
+    var regHtml = '<div class="prod-group-title">เกรดมาตรฐาน (ร่วมโปรฯ · นับโควตา OR 60:40)</div>';
+    var premHtml = '<div class="prod-group-title">เกรดพรีเมียม (ไม่ร่วมโปรฯ · ไม่นับโควตา OR)</div>';
+
+    PRODUCT_CATALOG.forEach(function(p) {
+      var checked = st.products[p.id] && st.products[p.id].enabled ? ' checked' : '';
+      var row = '<label class="prod-toggle-row">' +
+        '<span class="prod-cell"><span class="dot" style="background:' + p.dot + '"></span>' + escHtml(p.name) + '</span>' +
+        '<input type="checkbox" data-prod-toggle="' + p.id + '"' + checked + '>' +
+        '</label>';
+      if (p.promoEligible) regHtml += row; else premHtml += row;
+    });
+
+    document.getElementById('productToggleList').innerHTML = regHtml + premHtml;
+    openModal('modalProducts');
+  }
+
+  function openSettingsModal() {
+    document.getElementById('setGrowth').value = state.settings.growthPct;
+    document.getElementById('setEligible').value = state.settings.eligiblePct;
+    document.getElementById('setSafetyDays').value = state.settings.safetyDays;
+    document.getElementById('setStockUp').value = state.settings.stockUpPct;
+    openModal('modalSettings');
+  }
+
+  function openBackupModal() {
+    document.getElementById('sandboxNotice').style.display = storageTier !== 'local' ? 'block' : 'none';
+    document.getElementById('restoreInput').value = '';
+    openModal('modalBackup');
+  }
+
+  /* =========================================================
+     EVENT LISTENERS
+     ========================================================= */
+  elDateSelect.addEventListener('change', function() {
+    state.stockDateIdx = Number(this.value) || 0;
+    persistState(state);
+    renderAll();
+  });
+
+  elBtnSave.addEventListener('click', handleSaveClick);
+  elBtnPrint.addEventListener('click', generatePrintReport);
+  document.getElementById('btnBannerBackup').addEventListener('click', openBackupModal);
+
+  window.addEventListener('pagehide', function() { persistState(state); });
+  window.addEventListener('beforeunload', function() { persistState(state); });
+
+  document.addEventListener('keydown', function(e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      handleSaveClick();
+    }
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.overlay.open').forEach(function(el) { el.classList.remove('open'); });
+      document.getElementById('timelineOverlay').classList.remove('open');
+      elOverflowMenu.classList.remove('open');
+    }
+  });
+
+  elBtnMenu.addEventListener('click', function(e) {
+    e.stopPropagation();
+    elOverflowMenu.classList.toggle('open');
+  });
+  document.addEventListener('click', function() { elOverflowMenu.classList.remove('open'); });
+
+  document.getElementById('menuCsv').addEventListener('click', exportCsv);
+  document.getElementById('menuBackup').addEventListener('click', openBackupModal);
+  document.getElementById('menuSettings').addEventListener('click', openSettingsModal);
+  document.getElementById('menuReset').addEventListener('click', function() {
+    openConfirm('รีเซ็ตข้อมูลทั้งหมด', 'ข้อมูลสถานีและตัวเลขที่กรอกไว้ทั้งหมดจะถูกล้างกลับเป็นค่าเริ่มต้น ยืนยันหรือไม่?', function() {
+      state = createDefaultState();
+      persistState(state);
+      renderAll();
+      showToast('รีเซ็ตข้อมูลเรียบร้อยแล้ว');
+    });
+  });
+
+  elStationTabs.addEventListener('click', function(e) {
+    var addBtn = e.target.closest('#btnAddStation');
+    if (addBtn) {
+      editingStationId = null;
+      document.getElementById('modalStationTitle').textContent = 'เพิ่มสถานีใหม่';
+      document.getElementById('inputStationName').value = 'สถานีตัวอย่าง ' + (state.stations.length + 1);
+      document.getElementById('inputStationBasePos').value = '60,000';
+      document.getElementById('groupBasePosNew').style.display = 'block';
+      openModal('modalStation');
+      return;
+    }
+    var tabBtn = e.target.closest('.tab-btn[data-tab]');
+    if (tabBtn) {
+      state.activeView = tabBtn.getAttribute('data-tab');
+      persistState(state);
+      renderAll();
+    }
+  });
+
+  document.getElementById('btnEditStation').addEventListener('click', function() {
+    var st = getActiveStation();
+    editingStationId = st.id;
+    document.getElementById('modalStationTitle').textContent = 'แก้ไขชื่อสถานี';
+    document.getElementById('inputStationName').value = st.name;
+    document.getElementById('groupBasePosNew').style.display = 'none';
+    openModal('modalStation');
+  });
+
+  document.getElementById('btnDeleteStation').addEventListener('click', function() {
+    var st = getActiveStation();
+    openConfirm('ลบสถานี "' + st.name + '"', 'ต้องการลบสถานีนี้ออกจากรายการใช่หรือไม่?', function() {
+      state.stations = state.stations.filter(function(x) { return x.id !== st.id; });
+      if (state.stations.length === 0) {
+        state.stations.push(createStation('สถานีตัวอย่าง 1', 60000));
+      }
+      state.activeView = state.stations[0].id;
+      persistState(state);
+      renderAll();
+      showToast('ลบสถานีเรียบร้อยแล้ว');
+    });
+  });
+
+  document.getElementById('btnSaveStationModal').addEventListener('click', function() {
+    var name = document.getElementById('inputStationName').value.trim() || 'สถานีใหม่';
+    if (editingStationId) {
+      getActiveStation().name = name;
+    } else {
+      var bp = parseCleanNum(document.getElementById('inputStationBasePos').value, true);
+      var newSt = createStation(name, bp);
+      state.stations.push(newSt);
+      state.activeView = newSt.id;
+    }
+    persistState(state);
+    closeModal('modalStation');
+    renderAll();
+  });
+
+  elKpiGrid.addEventListener('input', function(e) {
+    var inp = e.target.closest('input[data-kpi]');
+    if (!inp) return;
+    var key = inp.getAttribute('data-kpi');
+    var allowDec = key === 'basePos5Day';
+    var stripped = stripLeadingZeros(inp.value, allowDec);
+    if (inp.value !== stripped) inp.value = stripped;
+
+    var st = getActiveStation();
+    var val = parseCleanNum(stripped, allowDec);
+    st[key] = val;
+
+    if (key === 'basePos5Day') {
+      st.capP1 = Math.floor((val * 0.6) / 1000) * 1000;
+      st.capP2 = Math.floor((val * 0.4) / 1000) * 1000;
+      var c1 = elKpiGrid.querySelector('input[data-kpi="capP1"]');
+      var c2 = elKpiGrid.querySelector('input[data-kpi="capP2"]');
+      if (c1) c1.value = fmtInt(st.capP1);
+      if (c2) c2.value = fmtInt(st.capP2);
+    }
+    persistState(state);
+    updateLiveMetricsWithoutBlur();
+  });
+
+  elKpiGrid.addEventListener('focusin', function(e) {
+    var inp = e.target.closest('input[data-kpi]');
+    if (!inp) return;
+    inp.value = String(inp.value).replace(/,/g, '');
+  });
+
+  elKpiGrid.addEventListener('focusout', function(e) {
+    var inp = e.target.closest('input[data-kpi]');
+    if (!inp) return;
+    var key = inp.getAttribute('data-kpi');
+    var st = getActiveStation();
+    inp.value = key === 'basePos5Day' ? fmtDec(st[key]) : fmtInt(st[key]);
+  });
+
+  function handleProductInput(e) {
+    var inp = e.target.closest('input[data-pid]');
+    if (!inp) return;
+    var stripped = stripLeadingZeros(inp.value, false);
+    if (inp.value !== stripped) inp.value = stripped;
+
+    var pid = inp.getAttribute('data-pid');
+    var field = inp.getAttribute('data-field');
+    var st = getActiveStation();
+    var val = parseCleanNum(stripped, false);
+    st.products[pid][field] = val;
+
+    var otherSel = inp.closest('.mobile-cards') ? '.desktop-table-wrap' : '.mobile-cards';
+    var other = document.querySelector(otherSel + ' input[data-pid="' + pid + '"][data-field="' + field + '"]');
+    if (other) other.value = fmtInt(val);
+
+    persistState(state);
+    updateLiveMetricsWithoutBlur();
+  }
+
+  function handleProductFocusIn(e) {
+    var inp = e.target.closest('input[data-pid]');
+    if (!inp) return;
+    inp.value = String(inp.value).replace(/,/g, '');
+  }
+
+  function handleProductFocusOut(e) {
+    var inp = e.target.closest('input[data-pid]');
+    if (!inp) return;
+    var pid = inp.getAttribute('data-pid');
+    var field = inp.getAttribute('data-field');
+    var st = getActiveStation();
+    inp.value = fmtInt(st.products[pid][field]);
+  }
+
+  [elDesktopWrap, elMobileWrap].forEach(function(wrap) {
+    wrap.addEventListener('input', handleProductInput);
+    wrap.addEventListener('focusin', handleProductFocusIn);
+    wrap.addEventListener('focusout', handleProductFocusOut);
+  });
+
+  elBtnProducts.addEventListener('click', openProductManager);
+  document.getElementById('productToggleList').addEventListener('change', function(e) {
+    var cb = e.target.closest('input[data-prod-toggle]');
+    if (!cb) return;
+    var pid = cb.getAttribute('data-prod-toggle');
+    getActiveStation().products[pid].enabled = cb.checked;
+    persistState(state);
+    renderKpis();
+    renderMainWorkspace();
+  });
+
+  document.getElementById('btnSaveSettings').addEventListener('click', function() {
+    state.settings.growthPct = Math.min(200, Math.max(0, parseCleanNum(document.getElementById('setGrowth').value, true)));
+    state.settings.eligiblePct = Math.min(100, Math.max(0, parseCleanNum(document.getElementById('setEligible').value, true)));
+    state.settings.safetyDays = Math.min(5, Math.max(0, parseCleanNum(document.getElementById('setSafetyDays').value, true)));
+    state.settings.stockUpPct = Math.min(100, Math.max(50, parseCleanNum(document.getElementById('setStockUp').value, true)));
+    persistState(state);
+    closeModal('modalSettings');
+    renderAll();
+    showToast('บันทึกการตั้งค่าสูตรคำนวณแล้ว');
+  });
+
+  function fallbackCopyText(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.contentEditable = true;
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { ta.setSelectionRange(0, text.length); } catch (e) {}
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  document.getElementById('btnCopyCode').addEventListener('click', function() {
+    var code = JSON.stringify(state);
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(code).then(function() {
+        showToast('คัดลอกรหัสข้อมูลเรียบร้อยแล้ว');
+      }).catch(function() {
+        if (fallbackCopyText(code)) {
+          showToast('คัดลอกรหัสข้อมูลเรียบร้อยแล้ว');
+        } else {
+          showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาดาวน์โหลด JSON');
+        }
+      });
+    } else {
+      if (fallbackCopyText(code)) {
+        showToast('คัดลอกรหัสข้อมูลเรียบร้อยแล้ว');
+      } else {
+        showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาดาวน์โหลด JSON');
+      }
+    }
+  });
+
+  document.getElementById('btnExportJson').addEventListener('click', function() {
+    downloadFile('ADP_SmartFuel_Backup.json', JSON.stringify(state, null, 2), 'application/json');
+    showToast('ดาวน์โหลดไฟล์สำรอง JSON แล้ว');
+  });
+
+  document.getElementById('btnRestoreText').addEventListener('click', function() {
+    var raw = document.getElementById('restoreInput').value.trim();
+    if (!raw) { showToast('กรุณาวางรหัสข้อมูลก่อนกู้คืน'); return; }
+    try {
+      state = normalizeState(JSON.parse(raw));
+      persistState(state);
+      closeModal('modalBackup');
+      renderAll();
+      showToast('กู้คืนข้อมูลเรียบร้อยแล้ว');
+    } catch (e) {
+      showToast('รหัสข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
+    }
+  });
+
+  document.getElementById('fileImportJson').addEventListener('change', function(e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      try {
+        state = normalizeState(JSON.parse(ev.target.result));
+        persistState(state);
+        closeModal('modalBackup');
+        renderAll();
+        showToast('นำเข้าไฟล์สำรองเรียบร้อยแล้ว');
+      } catch (err) {
+        showToast('ไฟล์ JSON ไม่ถูกต้อง');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  document.getElementById('btnTimeline').addEventListener('click', openTimeline);
+  document.getElementById('btnToggleAllTl').addEventListener('click', function() {
+    var next = this.dataset.expanded !== '1';
+    document.querySelectorAll('#timelineBody details.tl-stage').forEach(function(el) { el.open = next; });
+    this.dataset.expanded = next ? '1' : '0';
+    this.textContent = next ? 'ย่อทั้งหมด' : 'ขยายทั้งหมด';
+  });
+  document.getElementById('btnTlOpenSettings').addEventListener('click', function() {
+    document.getElementById('timelineOverlay').classList.remove('open');
+    openSettingsModal();
+  });
+  document.getElementById('btnCloseTimeline').addEventListener('click', function() {
+    document.getElementById('timelineOverlay').classList.remove('open');
+  });
+  document.getElementById('timelineOverlay').addEventListener('click', function(e) {
+    if (e.target === this) this.classList.remove('open');
+  });
+
+  document.getElementById('btnToggleDetails').addEventListener('click', function() {
+    var open = document.getElementById('detailsBody').classList.toggle('open');
+    document.getElementById('detailsArrow').textContent = open ? '▴' : '▾';
+  });
+
+  document.querySelectorAll('[data-close]').forEach(function(btn) {
+    btn.addEventListener('click', function() { closeModal(btn.getAttribute('data-close')); });
+  });
+  document.querySelectorAll('.overlay').forEach(function(ov) {
+    ov.addEventListener('click', function(e) { if (e.target === ov) ov.classList.remove('open'); });
+  });
+  document.getElementById('btnConfirmOk').addEventListener('click', function() {
+    closeModal('modalConfirm');
+    if (typeof confirmCallback === 'function') confirmCallback();
+    confirmCallback = null;
+  });
+
+  /* =========================================================
+     INITIALIZATION
+     ========================================================= */
+  initDateDropdown();
+  renderAll();
+
+  if (!hasLoadedFromSyncStorage) {
+    idbLoad(function(savedJson) {
+      if (!savedJson) return;
+      try {
+        state = normalizeState(JSON.parse(savedJson));
+        renderAll();
+      } catch (e) {}
+    });
+  }
+})();
+</script>
+</body>
+</html>
