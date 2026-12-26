@@ -1427,41 +1427,72 @@
       return createDefaultState();
     }
     var stList = raw.stations.map(function(st, i) {
+      var tankMap = {};
+      if (Array.isArray(st.tanks)) {
+        st.tanks.forEach(function(t) {
+          if (t && t.id) tankMap[t.id] = t;
+        });
+      }
       var products = {};
       PRODUCT_CATALOG.forEach(function(p) {
-        var existing = st.products && st.products[p.id];
+        var existing = (st.products && st.products[p.id]) || tankMap[p.id];
+        var rawStock = existing ? (existing.stock !== undefined ? existing.stock : existing.stock26) : undefined;
+        var rawAvg = existing ? (existing.avgDaily !== undefined ? existing.avgDaily : existing.dailySales) : undefined;
         products[p.id] = {
           enabled: existing ? Boolean(existing.enabled) : p.defEn,
-          capacity: existing ? Math.max(0, Number(existing.capacity) || 0) : p.defCap,
-          stock: existing ? Math.max(0, Number(existing.stock) || 0) : p.defStock,
-          avgDaily: existing ? Math.max(0, Number(existing.avgDaily) || 0) : p.defAvg
+          capacity: (existing && existing.capacity !== undefined) ? Math.max(0, Number(existing.capacity) || 0) : p.defCap,
+          stock: rawStock !== undefined ? Math.max(0, Number(rawStock) || 0) : p.defStock,
+          avgDaily: rawAvg !== undefined ? Math.max(0, Number(rawAvg) || 0) : p.defAvg
         };
       });
       var bp = Math.max(0, Number(st.basePos5Day) || 0);
+      var rawCap1 = (st.capP1 !== undefined && st.capP1 !== null) ? st.capP1 : ((st.cap1 !== undefined && st.cap1 !== null) ? st.cap1 : Math.floor((bp * 0.6) / 1000) * 1000);
+      var rawCap2 = (st.capP2 !== undefined && st.capP2 !== null) ? st.capP2 : ((st.cap2 !== undefined && st.cap2 !== null) ? st.cap2 : Math.floor((bp * 0.4) / 1000) * 1000);
       return {
         id: st.id || ('st_' + i),
         name: st.name || ('สถานี ' + (i + 1)),
         basePos5Day: bp,
-        capP1: Math.max(0, Number(st.capP1) || 0),
-        capP2: Math.max(0, Number(st.capP2) || 0),
+        capP1: Math.max(0, Number(rawCap1) || 0),
+        capP2: Math.max(0, Number(rawCap2) || 0),
         products: products
       };
     });
-    var idx = Number(raw.stockDateIdx);
+    var idx = (raw.stockDateIdx !== undefined && raw.stockDateIdx !== null && raw.stockDateIdx !== '') ? Number(raw.stockDateIdx) : NaN;
+    if ((isNaN(idx) || idx < 0 || idx > 10) && typeof raw.stockDate === 'string') {
+      for (var dIdx = 0; dIdx < DATES.length; dIdx++) {
+        if (DATES[dIdx].iso === raw.stockDate) { idx = dIdx; break; }
+      }
+    }
     if (isNaN(idx) || idx < 0 || idx > 10) idx = detectDefaultDateIdx();
     var view = raw.activeView;
     if (view !== 'GROUP' && !stList.some(function(x) { return x.id === view; })) {
       view = stList[0].id;
     }
     var s = raw.settings || {};
+    var pickStationParam = function(key, fallback) {
+      var counts = {}, bestVal = fallback, bestCnt = 0;
+      raw.stations.forEach(function(st) {
+        if (st && st[key] !== undefined && st[key] !== null && !isNaN(Number(st[key]))) {
+          var v = Number(st[key]);
+          var k = String(v);
+          counts[k] = (counts[k] || 0) + 1;
+          if (counts[k] > bestCnt) { bestCnt = counts[k]; bestVal = v; }
+        }
+      });
+      return bestVal;
+    };
+    var growthVal = (s.growthPct !== undefined && !isNaN(Number(s.growthPct))) ? Number(s.growthPct) : pickStationParam('promoGrowthPct', 10);
+    var eligVal = (s.eligiblePct !== undefined && !isNaN(Number(s.eligiblePct))) ? Number(s.eligiblePct) : pickStationParam('eligibleSharePct', 90);
+    var safetyVal = (s.safetyDays !== undefined && !isNaN(Number(s.safetyDays))) ? Number(s.safetyDays) : pickStationParam('safetyDays', 0.5);
+    var stockUpVal = (s.stockUpPct !== undefined && !isNaN(Number(s.stockUpPct))) ? Number(s.stockUpPct) : 90;
     return {
       stockDateIdx: idx,
       activeView: view,
       settings: {
-        growthPct: isNaN(Number(s.growthPct)) ? 10 : Number(s.growthPct),
-        eligiblePct: isNaN(Number(s.eligiblePct)) ? 90 : Number(s.eligiblePct),
-        safetyDays: isNaN(Number(s.safetyDays)) ? 0.5 : Number(s.safetyDays),
-        stockUpPct: isNaN(Number(s.stockUpPct)) ? 90 : Number(s.stockUpPct)
+        growthPct: growthVal,
+        eligiblePct: eligVal,
+        safetyDays: safetyVal,
+        stockUpPct: stockUpVal
       },
       stations: stList
     };
