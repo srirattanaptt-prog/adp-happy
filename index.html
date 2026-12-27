@@ -437,6 +437,7 @@
     background: transparent;
     outline: none;
     cursor: pointer;
+    touch-action: none;
   }
   .gs-slider::-webkit-slider-runnable-track {
     height: 4px;
@@ -1653,6 +1654,160 @@
   .ds-auto-toggle input:focus-visible + .ds-switch {
     box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px var(--text);
   }
+  .ds-view-seg {
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .ds-view-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sec);
+    font-family: var(--font);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .ds-view-btn:hover { color: var(--text); }
+  .ds-view-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }
+  .ds-plot-wrap {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .ds-plot-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .ds-plot-tabs {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .ds-plot-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-sec);
+    font-family: var(--font);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 99px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .ds-plot-tab:hover { border-color: var(--border-strong); color: var(--text); }
+  .ds-plot-tab.active {
+    background: var(--text);
+    border-color: var(--text);
+    color: #FFFFFF;
+  }
+  .ds-plot-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--text-sec);
+  }
+  .ds-plot-legend {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: var(--text-sec);
+  }
+  .ds-plot-leg {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .ds-plot-swatch {
+    width: 12px;
+    height: 3px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  .ds-plot-svg-box {
+    position: relative;
+    width: 100%;
+    overflow-x: auto;
+  }
+  .ds-plot-svg {
+    display: block;
+    width: 100%;
+    min-width: 580px;
+    height: auto;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .ds-plot-bar { cursor: ns-resize; transition: opacity 0.12s; }
+  .ds-plot-bar:hover { opacity: 0.85; }
+  .ds-plot-handle { cursor: ns-resize; }
+  .ds-plot-growth {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 11px;
+    background: #FAFBFD;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+  }
+  .ds-plot-growth-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ds-plot-growth-val {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #4F46E5;
+    min-width: 42px;
+    text-align: right;
+  }
+  .ds-plot-tip {
+    font-size: 11.5px;
+    color: var(--text-sec);
+    background: #FAFBFD;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
   .ds-kpi-strip {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2292,6 +2447,10 @@
             <button type="button" id="btnDsClear" class="btn btn-outline btn-sm" style="display:none;">ล้างยอดรับ</button>
           </div>
           <div class="ds-actions">
+            <div class="ds-view-seg" id="dsViewSeg" role="group" aria-label="มุมมองแผนสั่งลงรถ">
+              <button type="button" class="ds-view-btn active" data-ds-view="table">ตาราง</button>
+              <button type="button" class="ds-view-btn" data-ds-view="plot">กราฟลากปรับ</button>
+            </div>
             <span id="dsAutoHint" class="ds-auto-hint">ระบบเติมส่วนขาดให้อัตโนมัติ</span>
             <label id="dsAutoWrap" class="ds-auto-toggle" style="display:none;" title="เปิด = ระบบช่วยเติมส่วนที่ยังขาดให้อัตโนมัติ · ปิด = คำนวณตามคิวรถที่คีย์ไว้ 100% พร้อมเตือนหลุมขาด/ต่ำ">
               <input type="checkbox" id="chkDsAuto" checked>
@@ -2489,8 +2648,10 @@
     });
   }
 
-  function persistState(obj) {
-    var json = JSON.stringify(obj);
+  var persistTimer = null;
+  function flushPersistState(obj) {
+    var target = obj || state;
+    var json = JSON.stringify(target);
     memoryFallback = json;
     idbSave(json);
     if (storageTier === 'local') {
@@ -2499,6 +2660,16 @@
       try { window.sessionStorage.setItem(STORAGE_KEY, json); return false; } catch (e) {}
     }
     return false;
+  }
+  function persistState(obj, deferMs) {
+    memoryFallback = JSON.stringify(obj);
+    if (deferMs && deferMs > 0) {
+      clearTimeout(persistTimer);
+      persistTimer = setTimeout(function() { flushPersistState(obj); }, deferMs);
+      return true;
+    }
+    clearTimeout(persistTimer);
+    return flushPersistState(obj);
   }
 
   function loadRawState() {
@@ -3877,6 +4048,14 @@
   var elToast = document.getElementById('toast');
   var elSandboxBanner = document.getElementById('sandboxBanner');
 
+  var mainViewMode = 'table';
+  var mainPlotPid = null;
+  var dsViewMode = 'table';
+  var dsPlotPid = null;
+  var dsUndoStack = {};
+  var dsDragSession = null;
+  var dsHoverInfo = null;
+  var dsPlotState = { pid: null, maxScale: null };
   var editingStationId = null;
   var confirmCallback = null;
   var toastTimer = null;
@@ -4104,11 +4283,6 @@
       if (it.meta.promoEligible && it.calc.promoDaily > 0) sumPromoReg += it.calc.promoDaily;
     });
     var sliderVal = Math.min(100, Math.max(0, Math.round(curG)));
-    var presets = [15, 30, 50];
-    var pillHtml = presets.map(function(pv) {
-      var act = Math.abs(curG - pv) < 0.01 ? ' active' : '';
-      return '<button type="button" class="gs-pill' + act + '" data-gs-preset="' + pv + '">+' + pv + '%</button>';
-    }).join('');
     var pred = computeGrowthPrediction(st, idx);
 
     elGrowthStrip.innerHTML =
@@ -4122,7 +4296,6 @@
           '</div>' +
           '<span id="gsValReadout" class="gs-val">+' + fmtDec(curG) + '%</span>' +
         '</div>' +
-        '<div class="gs-presets">' + pillHtml + '</div>' +
         '<span id="gsDailyEst" class="gs-daily-est">' + (sumPromoReg > 0 ? ('~' + fmtInt(sumPromoReg) + ' ล./วัน') : '') + '</span>' +
       '</div>' +
       '<div id="gsPredWrap" class="gs-right">' + buildGrowthPredHtml(st, curG, pred, res) + '</div>';
@@ -4145,10 +4318,6 @@
       fillEl.style.width = getSliderFillWidth(sVal);
     }
     if (readoutEl) readoutEl.textContent = '+' + fmtDec(curG) + '%';
-    elGrowthStrip.querySelectorAll('.gs-pill[data-gs-preset]').forEach(function(btn) {
-      var pv = Number(btn.getAttribute('data-gs-preset'));
-      btn.classList.toggle('active', Math.abs(curG - pv) < 0.01);
-    });
     if (estEl) {
       var res = calculateStation(st, state.stockDateIdx, state.settings);
       var sumPromoReg = 0;
@@ -4162,6 +4331,183 @@
       var resNow = calculateStation(st, state.stockDateIdx, state.settings);
       predWrap.innerHTML = buildGrowthPredHtml(st, curG, pred, resNow);
     }
+  }
+
+  function buildGroupPlotHtml(idx, s) {
+    var g = calculateGroupSummary(idx, s);
+    var svgW = 820, svgH = 260;
+    var padL = 56, padR = 18, padT = 22, padB = 46;
+    var plotW = svgW - padL - padR;
+    var plotH = svgH - padT - padB;
+    var n = Math.max(1, state.stations.length);
+    var colW = plotW / n;
+    var barW = Math.min(54, Math.max(24, colW * 0.46));
+
+    var maxV = 10000;
+    state.stations.forEach(function(st) {
+      var r = calculateStation(st, idx, s);
+      var tot = r.totAll.pre29 + r.totAll.d29 + r.totAll.d30_31 + r.totAll.p2 + r.totAll.d4 + r.totAll.d5;
+      maxV = Math.max(maxV, tot, st.capP1 + st.capP2);
+    });
+    maxV = Math.ceil(maxV / 10000) * 10000;
+
+    var yOf = function(v) { return padT + plotH - (Math.max(0, v) / maxV) * plotH; };
+    var gridSvg = '';
+    for (var i = 0; i <= 4; i++) {
+      var gv = (maxV / 4) * i;
+      var gy = yOf(gv).toFixed(1);
+      gridSvg += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (svgW - padR) + '" y2="' + gy + '" stroke="#E2E8F0" stroke-width="1"/>';
+      gridSvg += '<text x="' + (padL - 8) + '" y="' + (Number(gy) + 3.5).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#64748B">' + (gv === 0 ? '0' : (Math.round(gv / 1000) + 'k')) + '</text>';
+    }
+
+    var barsSvg = '';
+    state.stations.forEach(function(st, si) {
+      var r = calculateStation(st, idx, s);
+      var tot = r.totAll.pre29 + r.totAll.d29 + r.totAll.d30_31 + r.totAll.p2 + r.totAll.d4 + r.totAll.d5;
+      var quota = st.capP1 + st.capP2;
+      var cx = padL + colW * (si + 0.5);
+      var bx = (cx - barW / 2).toFixed(1);
+      var topY = yOf(tot);
+      var bh = Math.max(0, (padT + plotH) - topY);
+      var over = tot > quota && quota > 0;
+      barsSvg += '<rect x="' + bx + '" y="' + topY.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="4" fill="' + (over ? '#D97706' : '#0F172A') + '" fill-opacity="0.88"/>';
+      if (quota > 0) {
+        var qy = yOf(quota).toFixed(1);
+        barsSvg += '<line x1="' + (cx - barW * 0.65).toFixed(1) + '" y1="' + qy + '" x2="' + (cx + barW * 0.65).toFixed(1) + '" y2="' + qy + '" stroke="#059669" stroke-width="2" stroke-dasharray="3 2"/>';
+      }
+      barsSvg += '<text x="' + cx.toFixed(1) + '" y="' + Math.max(padT + 10, topY - 6).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#0F172A">' + (tot > 0 ? (Math.round(tot / 1000) + 'k') : '0') + '</text>';
+      barsSvg += '<text x="' + cx.toFixed(1) + '" y="' + (svgH - 20) + '" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">' + escHtml(st.name.slice(0, 14)) + '</text>';
+    });
+
+    return '<div class="ds-plot-wrap" style="margin:14px 20px 18px;">' +
+      '<div class="ds-plot-head">' +
+        '<div class="ds-plot-legend">' +
+          '<span class="ds-plot-leg"><span class="ds-plot-swatch" style="background:#0F172A"></span>ยอดสั่งซื้อรวม</span>' +
+          '<span class="ds-plot-leg"><span class="ds-plot-swatch" style="background:#059669"></span>โควตา OR รวม (60:40)</span>' +
+          '<span class="ds-plot-leg"><span class="ds-plot-swatch" style="background:#D97706"></span>เกินโควตา</span>' +
+        '</div>' +
+        '<span class="gs-daily-est">เคลียร์ OR รวม: <b>' + (g.netRefund >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(g.netRefund)) + '</b></span>' +
+      '</div>' +
+      '<div class="ds-plot-svg-box">' +
+        '<svg class="ds-plot-svg" viewBox="0 0 ' + svgW + ' ' + svgH + '">' + gridSvg + barsSvg + '</svg>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function buildMainStationPlotHtml(st, idx, s) {
+    var res = calculateStation(st, idx, s);
+    var dp = getDepotById(st.depotId);
+    var pid = mainPlotPid && res.rows.some(function(r) { return r.meta.id === mainPlotPid; })
+      ? mainPlotPid
+      : (res.rows[0] ? res.rows[0].meta.id : null);
+    mainPlotPid = pid;
+    var activeItem = null;
+    res.rows.forEach(function(it) { if (it.meta.id === pid) activeItem = it; });
+    if (!activeItem) return '<div class="ds-banner" style="margin:16px 20px;">ไม่มีผลิตภัณฑ์ที่เปิดใช้งาน</div>';
+
+    var c = activeItem.calc;
+    var p = activeItem.meta;
+    var gPct = getStationGrowthPct(st, s);
+    var activeDays = [];
+    for (var t = idx; t <= 10; t++) activeDays.push(t);
+
+    var maxScale = Math.max(c.cap || 0, c.forecastDaily * 3, 10000);
+    activeDays.forEach(function(d) {
+      var sim = c.dailySim[d];
+      if (sim) maxScale = Math.max(maxScale, sim.firm, sim.stockIn + sim.inflow);
+    });
+    maxScale = Math.ceil(maxScale / 5000) * 5000;
+
+    var svgW = 820, svgH = 270;
+    var padL = 56, padR = 18, padT = 18, padB = 42;
+    var plotW = svgW - padL - padR;
+    var plotH = svgH - padT - padB;
+    var colW = plotW / Math.max(1, activeDays.length);
+    var barW = Math.min(44, Math.max(20, colW * 0.52));
+    var yOf = function(v) { return padT + plotH - (Math.max(0, v) / maxScale) * plotH; };
+
+    var gridSvg = '';
+    for (var g = 0; g <= 4; g++) {
+      var gv = (maxScale / 4) * g;
+      var gy = yOf(gv).toFixed(1);
+      gridSvg += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (svgW - padR) + '" y2="' + gy + '" stroke="#E2E8F0" stroke-width="1"/>';
+      gridSvg += '<text x="' + (padL - 8) + '" y="' + (Number(gy) + 3.5).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#64748B">' + (gv === 0 ? '0' : (Math.round(gv / 1000) + 'k')) + '</text>';
+    }
+
+    var refSvg = '';
+    if (c.cap > 0) {
+      var capY = yOf(c.cap).toFixed(1);
+      refSvg += '<line x1="' + padL + '" y1="' + capY + '" x2="' + (svgW - padR) + '" y2="' + capY + '" stroke="#0F172A" stroke-width="1.2" stroke-dasharray="4 3"/>';
+      refSvg += '<text x="' + (svgW - padR - 2) + '" y="' + (Number(capY) - 4).toFixed(1) + '" text-anchor="end" font-size="10" fill="#0F172A">ความจุหลุม ' + fmtInt(c.cap) + '</text>';
+    }
+    if (c.safetyStock > 0) {
+      var ssY = yOf(c.safetyStock).toFixed(1);
+      refSvg += '<line x1="' + padL + '" y1="' + ssY + '" x2="' + (svgW - padR) + '" y2="' + ssY + '" stroke="#D97706" stroke-width="1" stroke-dasharray="2 3"/>';
+    }
+
+    var stockPts = [], fcPts = [], colsSvg = '';
+    activeDays.forEach(function(d, i) {
+      var sim = c.dailySim[d];
+      var cx = padL + colW * (i + 0.5);
+      var dpSt = getDepotStatusForDay(dp, d);
+      if (dpSt === 'X') colsSvg += '<rect x="' + (padL + colW * i).toFixed(1) + '" y="' + padT + '" width="' + colW.toFixed(1) + '" height="' + plotH + '" fill="#FEF2F2" opacity="0.72"/>';
+      else if (dpSt === 'N') colsSvg += '<rect x="' + (padL + colW * i).toFixed(1) + '" y="' + padT + '" width="' + colW.toFixed(1) + '" height="' + plotH + '" fill="#FFFBEB" opacity="0.55"/>';
+
+      var planVal = res.isStrict ? (sim.firm || 0) : (sim.inflow || 0);
+      var barTop = yOf(planVal);
+      var barH = Math.max(0, (padT + plotH) - barTop);
+      var barColor = sim.depotClosed ? '#DC2626' : (sim.overflow ? '#D97706' : p.dot);
+      colsSvg += '<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + barTop.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + barH.toFixed(1) + '" rx="4" fill="' + barColor + '" fill-opacity="0.86"/>';
+      if (planVal > 0) colsSvg += '<text x="' + cx.toFixed(1) + '" y="' + Math.max(padT + 10, barTop - 6).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#0F172A">' + (Math.round(planVal / 1000)) + 'k</text>';
+
+      stockPts.push(cx.toFixed(1) + ',' + yOf(Math.max(0, sim.stockEnd)).toFixed(1));
+      fcPts.push(cx.toFixed(1) + ',' + yOf(Math.max(0, sim.dem)).toFixed(1));
+      colsSvg += '<text x="' + cx.toFixed(1) + '" y="' + (svgH - 20) + '" text-anchor="middle" font-size="10.5" font-weight="600" fill="' + (dpSt === 'X' ? '#B91C1C' : '#0F172A') + '">' + DATES[d].short + '</text>';
+      if (dpSt === 'X') colsSvg += '<text x="' + cx.toFixed(1) + '" y="' + (svgH - 7) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#DC2626">ปิด</text>';
+    });
+
+    var stockLine = stockPts.length > 1 ? '<polyline fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round" points="' + stockPts.join(' ') + '"/>' : '';
+    var fcLine = (c.daily > 0 && fcPts.length > 1) ? '<polyline fill="none" stroke="#6366F1" stroke-width="1.6" stroke-dasharray="5 3" stroke-linejoin="round" points="' + fcPts.join(' ') + '"/>' : '';
+
+    var tabs = res.rows.map(function(it) {
+      return '<button type="button" class="ds-plot-tab' + (it.meta.id === pid ? ' active' : '') + '" data-main-plot-pid="' + it.meta.id + '"><span class="dot" style="background:' + it.meta.dot + '"></span>' + escHtml(it.meta.name) + '</button>';
+    }).join('');
+
+    return '<div class="ds-plot-wrap" style="margin:14px 20px 18px;">' +
+      '<div class="ds-plot-head">' +
+        '<div class="ds-plot-tabs">' + tabs + '</div>' +
+        '<div class="ds-plot-legend">' +
+          '<span class="ds-plot-leg"><span class="ds-plot-swatch" style="background:' + p.dot + '"></span>' + (res.isStrict ? 'รับจริง' : 'แผนลง') + '</span>' +
+          '<span class="ds-plot-leg"><span class="ds-plot-swatch" style="background:#6366F1"></span>ขายคาดการณ์ (+' + fmtDec(gPct) + '%)</span>' +
+          '<span class="ds-plot-leg"><span class="ds-plot-swatch" style="background:#059669"></span>สต็อกสิ้นวัน</span>' +
+          '<span class="ds-plot-leg"><span class="ds-plot-swatch" style="background:#D97706"></span>Safety Stock</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="ds-plot-svg-box"><svg class="ds-plot-svg" viewBox="0 0 ' + svgW + ' ' + svgH + '">' + gridSvg + colsSvg + refSvg + fcLine + stockLine + '</svg></div>' +
+      '<div class="ds-plot-tip"><span>ฐาน ' + (c.daily > 0 ? (fmtInt(c.daily) + ' ล.') : '—') + ' · Growth <b>+' + fmtDec(gPct) + '%</b> · ขายคาดการณ์ <b>' + (c.daily > 0 ? (fmtInt(c.forecastDaily) + ' ล./วัน') : '—') + '</b>' + (res.isStrict ? ' · <span style="color:var(--amber);font-weight:600;">คิวรถล็อกอยู่ (กดคำนวณใหม่เพื่ออัปเดตแท่ง)</span>' : '') + '</span><button type="button" class="gs-apply-btn" data-main-open-dispatch="1">เปิดกราฟลากปรับในแผนสั่งลงรถ</button></div>' +
+    '</div>';
+  }
+
+  function renderMainViewSwitcher() {
+    var headerActions = document.querySelector('.card-header .card-actions');
+    if (!headerActions) return;
+    var seg = document.getElementById('mainViewSeg');
+    if (!seg) {
+      seg = document.createElement('div');
+      seg.id = 'mainViewSeg';
+      seg.className = 'ds-view-seg';
+      seg.setAttribute('role', 'group');
+      seg.setAttribute('aria-label', 'มุมมองหน้าหลัก');
+      seg.innerHTML =
+        '<button type="button" class="ds-view-btn" data-main-view="table">ตาราง</button>' +
+        '<button type="button" class="ds-view-btn" data-main-view="plot">กราฟ</button>';
+      headerActions.insertBefore(seg, headerActions.firstChild);
+    }
+    seg.querySelectorAll('[data-main-view]').forEach(function(b) {
+      var isAct = b.getAttribute('data-main-view') === mainViewMode;
+      b.classList.toggle('active', isAct);
+      b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+    });
   }
 
   function renderMainWorkspace() {
@@ -4216,7 +4562,13 @@
         '<td>' + fmtCell(g.p2, idx > 8) + '</td><td>' + fmtCell(g.d4, idx > 9) + '</td><td>' + fmtCell(g.d5, false) + '</td>' +
         '<td class="' + (g.netRefund >= 0 ? 'val-emerald' : 'val-amber') + '">' + (g.netRefund >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(g.netRefund)) + '</td>' +
         '</tr></tfoot></table>';
-      elMobileWrap.innerHTML = mCards;
+      renderMainViewSwitcher();
+      if (mainViewMode === 'plot') {
+        elDesktopWrap.innerHTML = buildGroupPlotHtml(idx, s);
+        elMobileWrap.innerHTML = buildGroupPlotHtml(idx, s);
+      } else {
+        elMobileWrap.innerHTML = mCards;
+      }
       renderGrowthStrip();
       renderDetailsTable();
       return;
@@ -4293,7 +4645,14 @@
       '<th>ก่อน 29</th><th>29 ธ.ค.</th><th>30–31 ธ.ค.</th><th>1–3 ม.ค.</th><th>4 ม.ค.</th><th style="color:var(--text-sec);">5 ม.ค.</th>' +
       '</tr></thead><tbody>' + tbody + '</tbody><tfoot>' + tfoot + '</tfoot></table>';
 
-    elMobileWrap.innerHTML = mHtml;
+    renderMainViewSwitcher();
+    if (mainViewMode === 'plot') {
+      var plotHtml = buildMainStationPlotHtml(st, idx, s);
+      if (elDesktopWrap.offsetParent !== null) elDesktopWrap.innerHTML = plotHtml;
+      if (elMobileWrap.offsetParent !== null) elMobileWrap.innerHTML = plotHtml;
+    } else {
+      elMobileWrap.innerHTML = mHtml;
+    }
     renderGrowthStrip();
     renderDetailsTable();
     updateDepotButtonLabel();
@@ -4421,6 +4780,11 @@
     }
 
     updateGrowthStripLive();
+    if (mainViewMode === 'plot') {
+      var plotHtml = buildMainStationPlotHtml(st, idx, s);
+      elDesktopWrap.innerHTML = plotHtml;
+      elMobileWrap.innerHTML = plotHtml;
+    }
     renderDetailsTable();
     updateDepotButtonLabel();
   }
@@ -5035,6 +5399,220 @@
     }
   }
 
+  function cloneFirmMap(firm) {
+    var out = {};
+    if (!firm || typeof firm !== 'object') return out;
+    Object.keys(firm).forEach(function(pid) {
+      var dm = firm[pid];
+      if (!dm || typeof dm !== 'object') return;
+      out[pid] = {};
+      Object.keys(dm).forEach(function(d) { out[pid][d] = dm[d]; });
+    });
+    return out;
+  }
+
+  function pushDsUndo(st) {
+    if (!st) return;
+    if (!dsUndoStack[st.id]) dsUndoStack[st.id] = [];
+    var snapFirm = cloneFirmMap(st.firmOrders);
+    var snapMode = st.orderMode;
+    var stack = dsUndoStack[st.id];
+    if (stack.length > 0) {
+      var top = stack[stack.length - 1];
+      if (top.orderMode === snapMode && JSON.stringify(top.firmOrders) === JSON.stringify(snapFirm)) {
+        return;
+      }
+    }
+    stack.push({ firmOrders: snapFirm, orderMode: snapMode });
+    if (stack.length > 20) stack.shift();
+  }
+
+  function setStationFirmDay(st, pid, dayIdx, val, dateIdx) {
+    var hadActiveBefore = hasActiveFirmOrders(st, dateIdx);
+    if (!st.firmOrders) st.firmOrders = {};
+    if (val > 0) {
+      if (!hadActiveBefore) st.orderMode = 'auto';
+      if (!st.firmOrders[pid]) st.firmOrders[pid] = {};
+      st.firmOrders[pid][dayIdx] = val;
+    } else if (st.firmOrders[pid]) {
+      delete st.firmOrders[pid][dayIdx];
+      if (Object.keys(st.firmOrders[pid]).length === 0) delete st.firmOrders[pid];
+    }
+    if (!hasActiveFirmOrders(st, dateIdx) && st.orderMode === 'strict') {
+      st.orderMode = 'auto';
+    }
+  }
+
+  function pickDefaultPlotPid(res) {
+    if (!res || !res.rows || res.rows.length === 0) return null;
+    if (dsPlotPid && res.rows.some(function(r) { return r.meta.id === dsPlotPid; })) {
+      return dsPlotPid;
+    }
+    dsPlotPid = res.rows[0].meta.id;
+    return dsPlotPid;
+  }
+
+  function buildDispatchPlotHtml(st, idx, res, dp) {
+    var pid = pickDefaultPlotPid(res);
+    var activeItem = null;
+    res.rows.forEach(function(it) { if (it.meta.id === pid) activeItem = it; });
+    if (!activeItem) return '<div class="ds-banner">ไม่มีผลิตภัณฑ์ที่เปิดใช้งานสำหรับแสดงกราฟ</div>';
+
+    var c = activeItem.calc;
+    var p = activeItem.meta;
+    var activeDays = [];
+    for (var t = idx; t <= 10; t++) activeDays.push(t);
+
+    var maxScale = Math.max(c.cap || 0, c.forecastDaily * 3, 10000);
+    activeDays.forEach(function(d) {
+      var sim = c.dailySim[d];
+      if (sim) {
+        maxScale = Math.max(maxScale, sim.firm, sim.stockIn + sim.inflow);
+      }
+    });
+    maxScale = Math.ceil(maxScale / 5000) * 5000;
+    if (dsDragSession && dsDragSession.pid === pid && dsDragSession.maxScale) {
+      maxScale = Math.max(maxScale, dsDragSession.maxScale);
+    }
+
+    var svgW = 820, svgH = 290;
+    var padL = 56, padR = 18, padT = 18, padB = 46;
+    var plotW = svgW - padL - padR;
+    var plotH = svgH - padT - padB;
+    var colW = plotW / Math.max(1, activeDays.length);
+    var barW = Math.min(44, Math.max(20, colW * 0.52));
+
+    var yOf = function(v) {
+      var clamped = Math.max(0, Number(v) || 0);
+      return padT + plotH - (clamped / maxScale) * plotH;
+    };
+
+    var gridSvg = '';
+    for (var g = 0; g <= 4; g++) {
+      var gv = (maxScale / 4) * g;
+      var gy = yOf(gv).toFixed(1);
+      gridSvg += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (svgW - padR) + '" y2="' + gy + '" stroke="#E2E8F0" stroke-width="1"/>';
+      gridSvg += '<text x="' + (padL - 8) + '" y="' + (Number(gy) + 3.5).toFixed(1) + '" text-anchor="end" font-size="10.5" fill="#64748B">' + (gv === 0 ? '0' : (Math.round(gv / 1000) + 'k')) + '</text>';
+    }
+
+    var refSvg = '';
+    if (c.cap > 0) {
+      var capY = yOf(c.cap).toFixed(1);
+      refSvg += '<line x1="' + padL + '" y1="' + capY + '" x2="' + (svgW - padR) + '" y2="' + capY + '" stroke="#0F172A" stroke-width="1.2" stroke-dasharray="4 3"/>';
+      refSvg += '<text x="' + (svgW - padR - 2) + '" y="' + (Number(capY) - 4).toFixed(1) + '" text-anchor="end" font-size="10" fill="#0F172A">ความจุหลุม ' + fmtInt(c.cap) + '</text>';
+    }
+    if (c.safetyStock > 0) {
+      var ssY = yOf(c.safetyStock).toFixed(1);
+      refSvg += '<line x1="' + padL + '" y1="' + ssY + '" x2="' + (svgW - padR) + '" y2="' + ssY + '" stroke="#D97706" stroke-width="1" stroke-dasharray="2 3"/>';
+    }
+
+    var stockPts = [];
+    var colsSvg = '';
+    activeDays.forEach(function(d, i) {
+      var sim = c.dailySim[d];
+      var cx = padL + colW * (i + 0.5);
+      var dpSt = getDepotStatusForDay(dp, d);
+      var isClosed = dpSt === 'X';
+      var isNotice = dpSt === 'N';
+
+      if (isClosed) {
+        colsSvg += '<rect x="' + (padL + colW * i).toFixed(1) + '" y="' + padT + '" width="' + colW.toFixed(1) + '" height="' + plotH + '" fill="#FEF2F2" opacity="0.72"/>';
+      } else if (isNotice) {
+        colsSvg += '<rect x="' + (padL + colW * i).toFixed(1) + '" y="' + padT + '" width="' + colW.toFixed(1) + '" height="' + plotH + '" fill="#FFFBEB" opacity="0.55"/>';
+      }
+
+      var firmVal = sim.firm || 0;
+      var barTop = yOf(firmVal);
+      var barH = Math.max(0, (padT + plotH) - barTop);
+      var barColor = sim.depotClosed ? '#DC2626' : (sim.overflow ? '#D97706' : p.dot);
+      var bx = (cx - barW / 2).toFixed(1);
+
+      colsSvg += '<rect class="ds-plot-bar" data-plot-day="' + d + '" x="' + bx + '" y="' + barTop.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + barH.toFixed(1) + '" rx="4" fill="' + barColor + '" fill-opacity="0.88"/>';
+      // Invisible wider hit target for effortless dragging
+      colsSvg += '<rect class="ds-plot-handle" data-plot-day="' + d + '" x="' + (cx - colW * 0.42).toFixed(1) + '" y="' + padT + '" width="' + (colW * 0.84).toFixed(1) + '" height="' + plotH + '" fill="transparent"/>';
+      if (firmVal > 0) {
+        colsSvg += '<circle class="ds-plot-handle" data-plot-day="' + d + '" cx="' + cx.toFixed(1) + '" cy="' + barTop.toFixed(1) + '" r="5" fill="#FFFFFF" stroke="' + barColor + '" stroke-width="2"/>';
+        colsSvg += '<text x="' + cx.toFixed(1) + '" y="' + Math.max(padT + 10, barTop - 8).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#0F172A" pointer-events="none">' + (firmVal / 1000) + 'k</text>';
+      }
+
+      var stEndClamped = Math.max(0, sim.stockEnd);
+      stockPts.push(cx.toFixed(1) + ',' + yOf(stEndClamped).toFixed(1));
+
+      var lblColor = isClosed ? '#B91C1C' : '#0F172A';
+      var tagTxt = isClosed ? 'ปิด' : (isNotice ? 'ประกาศ' : (sim.stockout ? 'ขาด' : (sim.overflow ? 'ล้น' : '')));
+      colsSvg += '<text x="' + cx.toFixed(1) + '" y="' + (svgH - 22) + '" text-anchor="middle" font-size="10.5" font-weight="600" fill="' + lblColor + '" pointer-events="none">' + DATES[d].short + '</text>';
+      if (tagTxt) {
+        colsSvg += '<text x="' + cx.toFixed(1) + '" y="' + (svgH - 8) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="' + (isClosed || sim.stockout ? '#DC2626' : '#D97706') + '" pointer-events="none">' + tagTxt + '</text>';
+      }
+    });
+
+    var gPct = getStationGrowthPct(st, state.settings);
+    var fcPts = [];
+    activeDays.forEach(function(d, i) {
+      var sim = c.dailySim[d];
+      var cx = padL + colW * (i + 0.5);
+      var demVal = sim ? sim.dem : c.forecastDaily;
+      fcPts.push(cx.toFixed(1) + ',' + yOf(Math.max(0, demVal)).toFixed(1));
+    });
+
+    var stockLineSvg = stockPts.length > 1
+      ? '<polyline id="dsPlotStockLine" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round" points="' + stockPts.join(' ') + '"/>'
+      : '';
+    var fcLineSvg = (c.daily > 0 && fcPts.length > 1)
+      ? '<polyline id="dsPlotFcLine" fill="none" stroke="#6366F1" stroke-width="1.6" stroke-dasharray="5 3" stroke-linejoin="round" points="' + fcPts.join(' ') + '"/>'
+      : '';
+
+    var prodTabs = res.rows.map(function(it) {
+      var act = it.meta.id === pid ? ' active' : '';
+      return '<button type="button" class="ds-plot-tab' + act + '" data-plot-pid="' + it.meta.id + '"><span class="dot" style="background:' + it.meta.dot + '"></span>' + escHtml(it.meta.name) + '</button>';
+    }).join('');
+
+    var undoLen = (dsUndoStack[st.id] && dsUndoStack[st.id].length) || 0;
+    var undoBtn = undoLen > 0
+      ? '<button type="button" class="gs-apply-btn" data-plot-undo="1">ย้อนกลับ (' + undoLen + ')</button>'
+      : '';
+
+    var baseDailyTxt = c.daily > 0 ? (fmtInt(c.daily) + ' ล.') : '—';
+    var fcDailyTxt = c.daily > 0 ? (fmtInt(c.forecastDaily) + ' ล./วัน') : '—';
+    var tipTxt = dsHoverInfo
+      ? ('<b>' + DATES[dsHoverInfo.dayIdx].short + ':</b> รับรถ <b>' + fmtInt(dsHoverInfo.firm) + ' ล.</b> · ขายคาดการณ์ (+' + fmtDec(dsHoverInfo.growthPct) + '%) <b>' + fmtInt(dsHoverInfo.forecastDaily) + ' ล.</b> · สต็อกสิ้นวัน <b>' + fmtInt(dsHoverInfo.stockEnd) + ' ล.</b>' + (dsHoverInfo.depotClosed ? ' · <span style="color:var(--rose);font-weight:600;">คลังปิด</span>' : ''))
+      : ('ฐาน ' + baseDailyTxt + ' · Growth <b>+' + fmtDec(gPct) + '%</b> · ขายคาดการณ์ <b>' + fcDailyTxt + '</b> · ลากแท่งกราฟทีละ 1,000 ล.');
+
+    return '<div class="ds-plot-wrap" id="dsPlotWrap">' +
+      '<div class="ds-plot-head">' +
+        '<div class="ds-plot-tabs">' + prodTabs + '</div>' +
+        '<div class="ds-plot-meta">' +
+          '<div class="ds-plot-legend" id="dsPlotLegend">' +
+            '<span class="ds-plot-leg"><span class="ds-plot-swatch" style="background:' + p.dot + '"></span>รับรถ</span>' +
+            '<span class="ds-plot-leg" data-leg-forecast="1"><span class="ds-plot-swatch" style="background:#6366F1"></span>ขายคาดการณ์ (+' + fmtDec(gPct) + '%)</span>' +
+            '<span class="ds-plot-leg"><span class="ds-plot-swatch" style="background:#059669"></span>สต็อกสิ้นวัน</span>' +
+            '<span class="ds-plot-leg"><span class="ds-plot-swatch" style="background:#D97706"></span>Safety Stock</span>' +
+          '</div>' +
+          undoBtn +
+        '</div>' +
+      '</div>' +
+      '<div class="ds-plot-growth">' +
+        '<div class="ds-plot-growth-left">' +
+          '<label class="gs-label" for="dsPlotGrowthSlider" style="font-size:11.5px;">คาดการณ์ยอดขายทุกช่วง</label>' +
+          '<div class="gs-track-box" style="width:128px; height:22px;">' +
+            '<span class="gs-track-bg" aria-hidden="true"></span>' +
+            '<span id="dsPlotGrowthFill" class="gs-track-fill" style="width:' + getSliderFillWidth(Math.min(100, Math.max(0, Math.round(gPct)))) + '; background:#4F46E5;" aria-hidden="true"></span>' +
+            '<input type="range" id="dsPlotGrowthSlider" class="gs-slider" min="0" max="100" step="1" value="' + Math.min(100, Math.max(0, Math.round(gPct))) + '" aria-label="ปรับอัตราเติบโตยอดขายทุกช่วงบนกราฟ">' +
+          '</div>' +
+          '<span id="dsPlotGrowthVal" class="ds-plot-growth-val">+' + fmtDec(gPct) + '%</span>' +
+          '</div>' +
+        '</div>' +
+        '<span id="dsPlotGrowthEst" class="gs-daily-est">ฐาน ' + baseDailyTxt + ' → ขายคาดการณ์ <b>' + fcDailyTxt + '</b></span>' +
+      '</div>' +
+      '<div class="ds-plot-svg-box">' +
+        '<svg id="dsPlotSvg" class="ds-plot-svg" viewBox="0 0 ' + svgW + ' ' + svgH + '" data-plot-pid="' + pid + '" data-pad-l="' + padL + '" data-pad-r="' + padR + '" data-pad-t="' + padT + '" data-pad-b="' + padB + '" data-max-scale="' + maxScale + '">' +
+          gridSvg + colsSvg + refSvg + fcLineSvg + stockLineSvg +
+        '</svg>' +
+      '</div>' +
+      '<div id="dsPlotTip" class="ds-plot-tip">' + tipTxt + '</div>' +
+    '</div>';
+  }
+
   function renderDispatchDrawer() {
     var idx = state.stockDateIdx;
     var s = state.settings;
@@ -5064,6 +5642,9 @@
     }
 
     toolbar.style.display = 'flex';
+    document.querySelectorAll('#dsViewSeg .ds-view-btn').forEach(function(vb) {
+      vb.classList.toggle('active', vb.getAttribute('data-ds-view') === dsViewMode);
+    });
     var st = getActiveStation();
     var dp = getDepotById(st.depotId);
     var res = calculateStation(st, idx, s);
@@ -5135,7 +5716,11 @@
       '<td>รวมรับ/วัน (ลิตร)</td>' + tfootDays + '<td id="dsGrandTot">' + fmtInt(res.totFirm.total) + '</td>' +
       '</tr></tfoot></table></div>';
 
-    document.getElementById('dispatchBody').innerHTML = bannerHtml + desktopHtml + '<div class="ds-mobile-list">' + mCards + '</div>';
+    if (dsViewMode === 'plot') {
+      document.getElementById('dispatchBody').innerHTML = bannerHtml + buildDispatchPlotHtml(st, idx, res, dp);
+    } else {
+      document.getElementById('dispatchBody').innerHTML = bannerHtml + desktopHtml + '<div class="ds-mobile-list">' + mCards + '</div>';
+    }
   }
 
   /* Non-destructive live update inside Dispatch Drawer (keeps focus & cursor!) */
@@ -5150,7 +5735,7 @@
     renderDispatchKpis(st, res);
 
     var bannerEl = document.getElementById('dsBanner');
-    if (bannerEl) {
+    if (bannerEl && !dsDragSession) {
       var wrap = document.createElement('div');
       wrap.innerHTML = buildDispatchBannerHtml(st, res, dp);
       if (wrap.firstChild) bannerEl.parentNode.replaceChild(wrap.firstChild, bannerEl);
@@ -5186,6 +5771,37 @@
     }
     var gt = document.getElementById('dsGrandTot');
     if (gt) gt.textContent = fmtInt(res.totFirm.total);
+    if (dsViewMode === 'plot') {
+      var plotWrap = document.getElementById('dsPlotWrap');
+      if (plotWrap) {
+        var tmp = document.createElement('div');
+        tmp.innerHTML = buildDispatchPlotHtml(st, idx, res, dp);
+        var nextWrap = tmp.firstChild;
+        if (nextWrap) {
+          var pgSlider = document.getElementById('dsPlotGrowthSlider');
+          var isPgFocused = pgSlider && document.activeElement === pgSlider;
+          var isBarDragging = Boolean(dsDragSession && dsDragSession.pointerId >= 0);
+          if (isBarDragging || dsSliderDragging || isPgFocused) {
+            var curSvg = plotWrap.querySelector('#dsPlotSvg');
+            var nextSvg = nextWrap.querySelector('#dsPlotSvg');
+            if (curSvg && nextSvg && curSvg.parentNode) {
+              curSvg.parentNode.replaceChild(nextSvg, curSvg);
+            }
+            var curTip = plotWrap.querySelector('#dsPlotTip');
+            var nextTip = nextWrap.querySelector('#dsPlotTip');
+            if (curTip && nextTip) curTip.innerHTML = nextTip.innerHTML;
+            var curLeg = document.getElementById('dsPlotLegend');
+            var nextLeg = nextWrap.querySelector('#dsPlotLegend');
+            if (curLeg && nextLeg) curLeg.innerHTML = nextLeg.innerHTML;
+            var curEst = document.getElementById('dsPlotGrowthEst');
+            var nextEst = nextWrap.querySelector('#dsPlotGrowthEst');
+            if (curEst && nextEst) curEst.innerHTML = nextEst.innerHTML;
+          } else {
+            plotWrap.parentNode.replaceChild(nextWrap, plotWrap);
+          }
+        }
+      }
+    }
   }
 
   function openDispatchDrawer() {
@@ -5566,7 +6182,7 @@
     var other = document.querySelector(otherSel + ' input[data-pid="' + pid + '"][data-field="' + field + '"]');
     if (other) other.value = fmtInt(val);
 
-    persistState(state);
+    persistState(state, 120);
     updateLiveMetricsWithoutBlur();
   }
 
@@ -5586,25 +6202,32 @@
   }
 
   if (elGrowthStrip) {
+    var gsRaf = null;
     var handleGrowthSliderEvent = function(e) {
       if (e.target.id !== 'growthSlider' || state.activeView === 'GROUP') return;
       var val = Math.min(200, Math.max(0, Number(e.target.value) || 0));
       getActiveStation().growthPct = val;
-      persistState(state);
-      updateLiveMetricsWithoutBlur();
+      var fillEl = document.getElementById('gsTrackFill');
+      if (fillEl) fillEl.style.width = getSliderFillWidth(val);
+      var readoutEl = document.getElementById('gsValReadout');
+      if (readoutEl) readoutEl.textContent = '+' + fmtDec(val) + '%';
+      persistState(state, e.type === 'input' ? 150 : 0);
+      if (e.type === 'change') {
+        if (gsRaf) { window.cancelAnimationFrame(gsRaf); gsRaf = null; }
+        updateLiveMetricsWithoutBlur();
+        return;
+      }
+      if (!gsRaf) {
+        gsRaf = window.requestAnimationFrame(function() {
+          gsRaf = null;
+          updateLiveMetricsWithoutBlur();
+        });
+      }
     };
     elGrowthStrip.addEventListener('input', handleGrowthSliderEvent);
     elGrowthStrip.addEventListener('change', handleGrowthSliderEvent);
     elGrowthStrip.addEventListener('click', function(e) {
       if (state.activeView === 'GROUP') return;
-      var presetBtn = e.target.closest('[data-gs-preset]');
-      if (presetBtn) {
-        var pv = Math.min(200, Math.max(0, Number(presetBtn.getAttribute('data-gs-preset')) || 0));
-        getActiveStation().growthPct = pv;
-        persistState(state);
-        updateLiveMetricsWithoutBlur();
-        return;
-      }
       var recalcBtn = e.target.closest('[data-gs-recalc]');
       if (recalcBtn) {
         var stR = getActiveStation();
@@ -5648,6 +6271,26 @@
     wrap.addEventListener('focusout', handleProductFocusOut);
   });
 
+  document.addEventListener('click', function(e) {
+    var vb = e.target.closest('#mainViewSeg [data-main-view], .card-header [data-main-view]');
+    if (!vb) return;
+    mainViewMode = vb.getAttribute('data-main-view') === 'plot' ? 'plot' : 'table';
+    renderMainWorkspace();
+  });
+  [elDesktopWrap, elMobileWrap].forEach(function(wrap) {
+    wrap.addEventListener('click', function(e) {
+      var pt = e.target.closest('[data-main-plot-pid]');
+      if (pt) {
+        mainPlotPid = pt.getAttribute('data-main-plot-pid');
+        renderMainWorkspace();
+        return;
+      }
+      if (e.target.closest('[data-main-open-dispatch]')) {
+        dsViewMode = 'plot';
+        openDispatchDrawer();
+      }
+    });
+  });
   elBtnProducts.addEventListener('click', openProductManager);
   document.getElementById('productToggleList').addEventListener('change', function(e) {
     var cb = e.target.closest('input[data-prod-toggle]');
@@ -5814,7 +6457,148 @@
     renderDispatchDrawer();
     showToast('ล้างยอดรับรายวันกลับเป็นแผนแนะนำอัตโนมัติแล้ว');
   });
+  document.getElementById('dsViewSeg').addEventListener('click', function(e) {
+    var btn = e.target.closest('[data-ds-view]');
+    if (!btn) return;
+    dsViewMode = btn.getAttribute('data-ds-view') === 'plot' ? 'plot' : 'table';
+    renderDispatchDrawer();
+  });
+
+  var dsDragRaf = null;
+  var dsSliderRaf = null;
+  var dsPendingClientY = null;
+
+  var applyPlotDragFrame = function() {
+    dsDragRaf = null;
+    if (!dsDragSession || state.activeView === 'GROUP' || dsPendingClientY === null) return;
+    var svgEl = document.getElementById('dsPlotSvg') || dsDragSession.svg;
+    if (!svgEl) return;
+    var rect = svgEl.getBoundingClientRect();
+    if (!rect.height) return;
+    var scaleY = 290 / Math.max(1, rect.height);
+    var svgY = (dsPendingClientY - rect.top) * scaleY;
+    var plotH = 290 - dsDragSession.padT - dsDragSession.padB;
+    var ratio = 1 - ((svgY - dsDragSession.padT) / Math.max(1, plotH));
+    var rawLit = ratio * dsDragSession.maxScale;
+    var snapped = Math.min(200000, Math.max(0, Math.round(rawLit / 1000) * 1000));
+    var st = getActiveStation();
+    setStationFirmDay(st, dsDragSession.pid, dsDragSession.dayIdx, snapped, state.stockDateIdx);
+    dsDragSession.changed = true;
+    var resNow = calculateStation(st, state.stockDateIdx, state.settings);
+    var rowMatch = resNow.rows.filter(function(r) { return r.meta.id === dsDragSession.pid; })[0];
+    var simNow = rowMatch && rowMatch.calc.dailySim[dsDragSession.dayIdx];
+    var gPctNow = getStationGrowthPct(st, state.settings);
+    dsHoverInfo = {
+      dayIdx: dsDragSession.dayIdx,
+      firm: snapped,
+      stockEnd: simNow ? simNow.stockEnd : 0,
+      forecastDaily: simNow ? simNow.dem : (rowMatch ? rowMatch.calc.forecastDaily : 0),
+      growthPct: gPctNow,
+      depotClosed: Boolean(simNow && simNow.depotClosed)
+    };
+    updateDispatchLiveWithoutBlur();
+  };
+
+  document.getElementById('dispatchBody').addEventListener('pointerdown', function(e) {
+    if (state.activeView === 'GROUP' || dsViewMode !== 'plot') return;
+    var handle = e.target.closest('[data-plot-day]');
+    if (!handle) return;
+    var svg = handle.closest('#dsPlotSvg');
+    if (!svg) return;
+    var rect = svg.getBoundingClientRect();
+    if (!rect.height) return;
+    var st = getActiveStation();
+    var beforeSnap = { firmOrders: cloneFirmMap(st.firmOrders), orderMode: st.orderMode };
+    var dayIdx = Number(handle.getAttribute('data-plot-day'));
+    var pid = svg.getAttribute('data-plot-pid');
+    var padT = Number(svg.getAttribute('data-pad-t')) || 18;
+    var padB = Number(svg.getAttribute('data-pad-b')) || 46;
+    var maxScale = Number(svg.getAttribute('data-max-scale')) || 50000;
+    dsDragSession = {
+      pointerId: e.pointerId,
+      pid: pid,
+      dayIdx: dayIdx,
+      svg: svg,
+      padT: padT,
+      padB: padB,
+      maxScale: maxScale,
+      beforeSnap: beforeSnap,
+      changed: false
+    };
+    dsPendingClientY = e.clientY;
+    try { svg.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  });
+
+  var onWindowPointerMove = function(e) {
+    if (!dsDragSession || dsDragSession.pointerId < 0 || e.pointerId !== dsDragSession.pointerId || state.activeView === 'GROUP') return;
+    dsPendingClientY = e.clientY;
+    if (!dsDragRaf) {
+      dsDragRaf = window.requestAnimationFrame(applyPlotDragFrame);
+    }
+  };
+
+  var endPlotDrag = function(e) {
+    if (!dsDragSession || dsDragSession.pointerId < 0 || (e && e.pointerId !== dsDragSession.pointerId)) return;
+    if (dsDragRaf) {
+      window.cancelAnimationFrame(dsDragRaf);
+      dsDragRaf = null;
+    }
+    if (dsDragSession.changed && state.activeView !== 'GROUP') {
+      var st = getActiveStation();
+      if (!dsUndoStack[st.id]) dsUndoStack[st.id] = [];
+      var stack = dsUndoStack[st.id];
+      var prev = dsDragSession.beforeSnap;
+      if (stack.length === 0 || JSON.stringify(stack[stack.length - 1].firmOrders) !== JSON.stringify(prev.firmOrders)) {
+        stack.push(prev);
+        if (stack.length > 20) stack.shift();
+      }
+      persistState(state);
+      if (mainViewMode === 'plot') renderMainWorkspace();
+      else updateLiveMetricsWithoutBlur();
+      renderDispatchDrawer();
+    }
+    try { if (dsDragSession.svg) dsDragSession.svg.releasePointerCapture(dsDragSession.pointerId); } catch (err) {}
+    dsDragSession = null;
+    dsHoverInfo = null;
+    dsPendingClientY = null;
+  };
+  window.addEventListener('pointermove', onWindowPointerMove);
+  window.addEventListener('pointerup', endPlotDrag);
+  window.addEventListener('pointercancel', endPlotDrag);
+
   document.getElementById('dispatchBody').addEventListener('click', function(e) {
+    var pgBtn = e.target.closest('[data-ds-pg]');
+    if (pgBtn && state.activeView !== 'GROUP') {
+      var pv = Math.min(200, Math.max(0, Number(pgBtn.getAttribute('data-ds-pg')) || 0));
+      getActiveStation().growthPct = pv;
+      persistState(state);
+      updateLiveMetricsWithoutBlur();
+      updateDispatchLiveWithoutBlur();
+      return;
+    }
+    var plotTab = e.target.closest('[data-plot-pid]');
+    if (plotTab) {
+      dsPlotPid = plotTab.getAttribute('data-plot-pid');
+      renderDispatchDrawer();
+      return;
+    }
+    if (e.target.closest('[data-plot-undo]') && state.activeView !== 'GROUP') {
+      var stU = getActiveStation();
+      var stack = dsUndoStack[stU.id];
+      if (stack && stack.length > 0) {
+        var prev = stack.pop();
+        stU.firmOrders = prev.firmOrders;
+        stU.orderMode = prev.orderMode;
+        persistState(state);
+        renderKpis();
+        renderMainWorkspace();
+        updateDepotButtonLabel();
+        renderDispatchDrawer();
+        showToast('ย้อนกลับแผนรับรถเรียบร้อยแล้ว');
+      }
+      return;
+    }
     var jumpBtn = e.target.closest('[data-ds-jump]');
     if (jumpBtn) {
       state.activeView = jumpBtn.getAttribute('data-ds-jump');
@@ -5823,7 +6607,98 @@
       renderDispatchDrawer();
     }
   });
+  var dsSliderDragging = false;
+  document.getElementById('dispatchBody').addEventListener('pointerdown', function(e) {
+    if (e.target && e.target.id === 'dsPlotGrowthSlider') dsSliderDragging = true;
+  }, true);
+  window.addEventListener('pointerup', function() {
+    if (dsSliderDragging) {
+      dsSliderDragging = false;
+      persistState(state, 0);
+      if (state.activeView !== 'GROUP') {
+        updateDispatchLiveWithoutBlur();
+        updateLiveMetricsWithoutBlur();
+      }
+    }
+  });
+
   document.getElementById('dispatchBody').addEventListener('input', function(e) {
+    if (e.target.id === 'dsPlotGrowthSlider' && state.activeView !== 'GROUP') {
+      dsSliderDragging = true;
+      var gVal = Math.min(200, Math.max(0, Number(e.target.value) || 0));
+      var stS = getActiveStation();
+      stS.growthPct = gVal;
+
+      var pgFill = document.getElementById('dsPlotGrowthFill');
+      if (pgFill) pgFill.style.width = getSliderFillWidth(gVal);
+      var pgVal = document.getElementById('dsPlotGrowthVal');
+      if (pgVal) pgVal.textContent = '+' + fmtDec(gVal) + '%';
+      var legFc = document.querySelector('#dsPlotLegend [data-leg-forecast="1"]');
+      if (legFc) legFc.innerHTML = '<span class="ds-plot-swatch" style="background:#6366F1"></span>ขายคาดการณ์ (+' + fmtDec(gVal) + '%)';
+      var estEl = document.getElementById('dsPlotGrowthEst');
+      if (estEl) {
+        var rFast = calculateStation(stS, state.stockDateIdx, state.settings);
+        var pidFast = pickDefaultPlotPid(rFast);
+        var rowFast = null;
+        rFast.rows.forEach(function(it) { if (it.meta.id === pidFast) rowFast = it; });
+        if (rowFast && rowFast.calc.daily > 0) {
+          estEl.innerHTML = 'ฐาน ' + fmtInt(rowFast.calc.daily) + ' ล. → ขายคาดการณ์ <b>' + fmtInt(rowFast.calc.forecastDaily) + ' ล./วัน</b>';
+        }
+      }
+
+      var gsFill = document.getElementById('gsTrackFill');
+      if (gsFill) gsFill.style.width = getSliderFillWidth(gVal);
+      var gsVal = document.getElementById('gsValReadout');
+      if (gsVal) gsVal.textContent = '+' + fmtDec(gVal) + '%';
+      var gsSlider = document.getElementById('growthSlider');
+      if (gsSlider && Number(gsSlider.value) !== Math.round(gVal)) gsSlider.value = String(Math.round(gVal));
+
+      // Direct SVG polyline update for zero-lag visual feedback while dragging
+      var svgNow = document.getElementById('dsPlotSvg');
+      if (svgNow) {
+        var rNow = calculateStation(stS, state.stockDateIdx, state.settings);
+        var pidNow = pickDefaultPlotPid(rNow);
+        var rowNow = null;
+        rNow.rows.forEach(function(it) { if (it.meta.id === pidNow) rowNow = it; });
+        if (rowNow) {
+          var cNow = rowNow.calc;
+          var activeD = [];
+          for (var td = state.stockDateIdx; td <= 10; td++) activeD.push(td);
+          var maxS = Number(svgNow.getAttribute('data-max-scale')) || 50000;
+          var pL = Number(svgNow.getAttribute('data-pad-l')) || 56;
+          var pR = Number(svgNow.getAttribute('data-pad-r')) || 18;
+          var pT = Number(svgNow.getAttribute('data-pad-t')) || 18;
+          var pB = Number(svgNow.getAttribute('data-pad-b')) || 46;
+          var pW = 820 - pL - pR;
+          var pH = 290 - pT - pB;
+          var cW = pW / Math.max(1, activeD.length);
+          var fcP = [], stP = [];
+          activeD.forEach(function(d, idxD) {
+            var simD = cNow.dailySim[d];
+            var cxD = pL + cW * (idxD + 0.5);
+            var demD = simD ? simD.dem : cNow.forecastDaily;
+            var endD = simD ? Math.max(0, simD.stockEnd) : 0;
+            fcP.push(cxD.toFixed(1) + ',' + (pT + pH - (Math.max(0, demD) / maxS) * pH).toFixed(1));
+            stP.push(cxD.toFixed(1) + ',' + (pT + pH - (endD / maxS) * pH).toFixed(1));
+          });
+          var fcLineEl = document.getElementById('dsPlotFcLine');
+          if (fcLineEl && fcP.length > 1) fcLineEl.setAttribute('points', fcP.join(' '));
+          var stLineEl = document.getElementById('dsPlotStockLine');
+          if (stLineEl && stP.length > 1) stLineEl.setAttribute('points', stP.join(' '));
+        }
+      }
+
+      persistState(state, 200);
+      if (!dsSliderRaf) {
+        dsSliderRaf = window.requestAnimationFrame(function() {
+          dsSliderRaf = null;
+          updateDispatchLiveWithoutBlur();
+          updateGrowthStripLive();
+          renderDetailsTable();
+        });
+      }
+      return;
+    }
     var inp = e.target.closest('input[data-dspid]');
     if (!inp || state.activeView === 'GROUP') return;
     var stripped = stripLeadingZeros(inp.value, false);
@@ -5852,6 +6727,15 @@
     persistState(state);
     updateLiveMetricsWithoutBlur();
     updateDispatchLiveWithoutBlur();
+  });
+  document.getElementById('dispatchBody').addEventListener('change', function(e) {
+    if (e.target.id === 'dsPlotGrowthSlider' && state.activeView !== 'GROUP') {
+      dsSliderDragging = false;
+      if (dsDragSession && dsDragSession.sliderMode) dsDragSession = null;
+      persistState(state, 0);
+      updateLiveMetricsWithoutBlur();
+      updateDispatchLiveWithoutBlur();
+    }
   });
   document.getElementById('dispatchBody').addEventListener('focusin', function(e) {
     var inp = e.target.closest('input[data-dspid]');
