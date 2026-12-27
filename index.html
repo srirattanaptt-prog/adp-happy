@@ -1383,6 +1383,69 @@
     padding: 0 11px;
     font-size: 12px;
   }
+  .ds-auto-hint {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-sec);
+  }
+  .ds-strict-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-sec);
+    cursor: pointer;
+    user-select: none;
+    padding: 4px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .ds-strict-toggle:hover { border-color: var(--border-strong); color: var(--text); }
+  .ds-strict-toggle.is-on {
+    border-color: var(--text);
+    color: var(--text);
+    background: #F8FAFC;
+  }
+  .ds-strict-toggle input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+  }
+  .ds-switch {
+    position: relative;
+    width: 30px;
+    height: 17px;
+    border-radius: 99px;
+    background: var(--border-strong);
+    transition: background 0.16s ease;
+    flex-shrink: 0;
+  }
+  .ds-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
+    transition: transform 0.16s ease;
+  }
+  .ds-strict-toggle input:checked + .ds-switch {
+    background: var(--text);
+  }
+  .ds-strict-toggle input:checked + .ds-switch::after {
+    transform: translateX(13px);
+  }
+  .ds-strict-toggle input:focus-visible + .ds-switch {
+    box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px var(--text);
+  }
   .ds-kpi-strip {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2016,13 +2079,17 @@
 
       <div id="dsToolbar" class="ds-toolbar">
         <div class="ds-bar-top">
-          <div class="dp-seg-group" id="dsModeGroup" role="group" aria-label="โหมดคำนวณแผนสั่งลงรถ">
-            <button type="button" class="dp-seg active" data-ds-mode="auto">เติมส่วนขาดอัตโนมัติ</button>
-            <button type="button" class="dp-seg" data-ds-mode="strict">จำลองเฉพาะยอดสั่งจริง</button>
-          </div>
           <div class="ds-actions">
             <button type="button" id="btnDsAutoFill" class="btn btn-primary btn-sm">จัดรอบลงอัตโนมัติ (ปัดพัน ล.)</button>
-            <button type="button" id="btnDsClear" class="btn btn-outline btn-sm">ล้างยอดรับ</button>
+            <button type="button" id="btnDsClear" class="btn btn-outline btn-sm" style="display:none;">ล้างยอดรับ</button>
+          </div>
+          <div class="ds-actions">
+            <span id="dsAutoHint" class="ds-auto-hint">ระบบเติมส่วนขาดให้อัตโนมัติ</span>
+            <label id="dsStrictWrap" class="ds-strict-toggle" style="display:none;" title="ปิดการเติมส่วนขาดอัตโนมัติ เพื่อจำลองสต็อกและโควตาจากคิวรถที่คีย์ไว้ 100%">
+              <input type="checkbox" id="chkDsStrict">
+              <span class="ds-switch" aria-hidden="true"></span>
+              <span>ไม่เติมส่วนขาด (เช็กตามคิวรถนี้)</span>
+            </label>
           </div>
         </div>
         <div id="dsKpiStrip" class="ds-kpi-strip"></div>
@@ -2318,7 +2385,18 @@
         capP1: Math.max(0, Number(rawCap1) || 0),
         capP2: Math.max(0, Number(rawCap2) || 0),
         depotId: getDepotById(st.depotId) ? st.depotId : null,
-        orderMode: st.orderMode === 'strict' ? 'strict' : 'auto',
+        orderMode: (function(rawMode, rawFirm) {
+          if (rawMode !== 'strict' || !rawFirm || typeof rawFirm !== 'object') return 'auto';
+          var hasVal = false;
+          PRODUCT_CATALOG.forEach(function(p) {
+            var dayObj = rawFirm[p.id];
+            if (!dayObj || typeof dayObj !== 'object') return;
+            for (var d = 0; d <= 10; d++) {
+              if (Math.max(0, Math.round(Number(dayObj[d]) || 0)) > 0) hasVal = true;
+            }
+          });
+          return hasVal ? 'strict' : 'auto';
+        })(st.orderMode, st.firmOrders),
         firmOrders: (function(rawFirm) {
           var clean = {};
           if (!rawFirm || typeof rawFirm !== 'object') return clean;
@@ -2466,6 +2544,34 @@
       arr[t] = v;
     }
     return arr;
+  }
+
+  function hasActiveFirmOrders(st, dateIdx) {
+    if (!st || !st.firmOrders) return false;
+    for (var i = 0; i < PRODUCT_CATALOG.length; i++) {
+      var pid = PRODUCT_CATALOG[i].id;
+      var pData = st.products && st.products[pid];
+      if (!pData || !pData.enabled) continue;
+      var map = st.firmOrders[pid];
+      if (!map) continue;
+      for (var t = dateIdx; t <= 10; t++) {
+        if ((Number(map[t]) || 0) > 0) return true;
+      }
+    }
+    return false;
+  }
+
+  function hasAnyFirmOrders(st) {
+    if (!st || !st.firmOrders) return false;
+    var keys = Object.keys(st.firmOrders);
+    for (var i = 0; i < keys.length; i++) {
+      var map = st.firmOrders[keys[i]];
+      if (!map) continue;
+      for (var t = 0; t <= 10; t++) {
+        if ((Number(map[t]) || 0) > 0) return true;
+      }
+    }
+    return false;
   }
 
   function calculateProduct(data, meta, dateIdx, settings, allFirmByDay, isStrict, hasPastP1, hasPastP2) {
@@ -2717,7 +2823,8 @@
     var ullageWarnList = [];
     var ignoreAllFirm = (firmMode === true);
     var pastOnlyFirm = (firmMode === 'pastOnly');
-    var isStrict = !ignoreAllFirm && !pastOnlyFirm && st.orderMode === 'strict';
+    var hasActiveFirm = !ignoreAllFirm && !pastOnlyFirm && hasActiveFirmOrders(st, dateIdx);
+    var isStrict = hasActiveFirm && st.orderMode === 'strict';
     var dp = getDepotById(st.depotId);
 
     // Station-level check: did the station record ANY actual deliveries in past days of P1 (3..5) or P2 (6..8)?
@@ -3765,20 +3872,14 @@
     if (dsLbl) {
       if (state.activeView === 'GROUP') {
         var gTot = 0;
-        var anyStrict = false;
         state.stations.forEach(function(stG) {
-          if (stG.orderMode === 'strict') anyStrict = true;
           gTot += calculateStation(stG, state.stockDateIdx, state.settings).totFirm.total;
         });
-        if (gTot > 0) dsLbl.textContent = 'แผนสั่งลงรถ (' + fmtInt(gTot) + ' ล.)';
-        else if (anyStrict) dsLbl.textContent = 'แผนสั่งลงรถ (จำลองจริง)';
-        else dsLbl.textContent = 'แผนสั่งลงรถ';
+        dsLbl.textContent = gTot > 0 ? ('แผนสั่งลงรถ (' + fmtInt(gTot) + ' ล.)') : 'แผนสั่งลงรถ';
       } else {
         var st2 = getActiveStation();
         var r2 = calculateStation(st2, state.stockDateIdx, state.settings);
-        if (r2.totFirm.total > 0) dsLbl.textContent = 'แผนสั่งลงรถ (' + fmtInt(r2.totFirm.total) + ' ล.)';
-        else if (st2.orderMode === 'strict') dsLbl.textContent = 'แผนสั่งลงรถ (จำลองจริง)';
-        else dsLbl.textContent = 'แผนสั่งลงรถ';
+        dsLbl.textContent = r2.totFirm.total > 0 ? ('แผนสั่งลงรถ (' + fmtInt(r2.totFirm.total) + ' ล.)') : 'แผนสั่งลงรถ';
       }
     }
   }
@@ -4337,6 +4438,26 @@
     return '<span class="' + cls + '">' + txt + '</span>';
   }
 
+  function syncDispatchControls(st, res) {
+    var hasActive = res && res.totFirm && res.totFirm.total > 0;
+    var hasAny = hasAnyFirmOrders(st);
+    var isStrictNow = Boolean(res && res.isStrict);
+
+    var clearBtn = document.getElementById('btnDsClear');
+    if (clearBtn) clearBtn.style.display = hasAny ? 'inline-flex' : 'none';
+
+    var autoHint = document.getElementById('dsAutoHint');
+    if (autoHint) autoHint.style.display = hasActive ? 'none' : 'inline';
+
+    var wrap = document.getElementById('dsStrictWrap');
+    var chk = document.getElementById('chkDsStrict');
+    if (wrap && chk) {
+      wrap.style.display = hasActive ? 'inline-flex' : 'none';
+      chk.checked = isStrictNow;
+      wrap.classList.toggle('is-on', isStrictNow);
+    }
+  }
+
   function renderDispatchDrawer() {
     var idx = state.stockDateIdx;
     var s = state.settings;
@@ -4349,7 +4470,7 @@
       var cards = state.stations.map(function(st) {
         var r = calculateStation(st, idx, s);
         var dp = getDepotById(st.depotId);
-        var modeLbl = st.orderMode === 'strict' ? 'โหมดจำลองยอดสั่งจริง' : 'โหมดเติมส่วนขาดอัตโนมัติ';
+        var modeLbl = r.isStrict ? 'ตามคิวรถจริง (ไม่เติมส่วนขาด)' : 'เติมส่วนขาดอัตโนมัติ';
         var alertCnt = r.dispatchAlerts.closedDays.length + r.dispatchAlerts.overflows.length + r.dispatchAlerts.stockouts.length;
         return '<div class="dp-group-row">' +
           '<div>' +
@@ -4373,9 +4494,7 @@
     document.getElementById('dsSubtitle').textContent =
       st.name + ' · สต็อกเช้า ' + DATES[idx].label + ' · ' + (dp ? (dp.name + ' (' + fmtDepotHours(dp.hours) + ')') : 'ยังไม่ระบุคลังหลัก');
 
-    document.querySelectorAll('[data-ds-mode]').forEach(function(b) {
-      b.classList.toggle('active', b.getAttribute('data-ds-mode') === st.orderMode);
-    });
+    syncDispatchControls(st, res);
     renderDispatchKpis(st, res);
 
     var bannerHtml = buildDispatchBannerHtml(st, res, dp);
@@ -4450,6 +4569,7 @@
     var dp = getDepotById(st.depotId);
     var res = calculateStation(st, idx, state.settings);
 
+    syncDispatchControls(st, res);
     renderDispatchKpis(st, res);
 
     var bannerEl = document.getElementById('dsBanner');
@@ -4507,10 +4627,11 @@
     var activeSt = isGroup ? null : getActiveStation();
     var activeDp = activeSt ? getDepotById(activeSt.depotId) : null;
     var titleText = isGroup ? 'ภาพรวมทุกสถานี (' + state.stations.length + ' แห่ง)' : activeSt.name;
+    var rPr = isGroup ? null : calculateStation(activeSt, idx, s);
     var metaExtra = '';
     if (!isGroup) {
       if (activeDp) metaExtra += ' · คลังหลัก: ' + escHtml(activeDp.name) + ' (' + escHtml(fmtDepotHours(activeDp.hours)) + ')';
-      metaExtra += ' · ' + (activeSt.orderMode === 'strict' ? 'โหมดจำลองยอดสั่งจริง' : 'โหมดเติมส่วนขาดอัตโนมัติ');
+      metaExtra += ' · ' + (rPr.isStrict ? 'ตามคิวรถจริง (ไม่เติมส่วนขาด)' : 'เติมส่วนขาดอัตโนมัติ');
     }
 
     var temp = document.createElement('div');
@@ -4535,8 +4656,7 @@
 
     // Optional daily dispatch table if active station has firm orders
     var dispatchPrintHtml = '';
-    if (!isGroup) {
-      var rPr = calculateStation(activeSt, idx, s);
+    if (!isGroup && rPr) {
       if (rPr.totFirm.total > 0) {
         var pDays = [];
         for (var pd = idx; pd <= 10; pd++) pDays.push(pd);
@@ -4607,7 +4727,7 @@
       state.stations.forEach(function(st) {
         var c = calculateStation(st, idx, state.settings);
         var dp = getDepotById(st.depotId);
-        var modeLbl = st.orderMode === 'strict' ? 'จำลองยอดสั่งจริง' : 'เติมส่วนขาดอัตโนมัติ';
+        var modeLbl = c.isStrict ? 'ตามคิวรถจริง (ไม่เติมส่วนขาด)' : 'เติมส่วนขาดอัตโนมัติ';
         lines.push(['"' + st.name.replace(/"/g, '""') + '"', '"' + (dp ? dp.name : '') + '"', '"' + modeLbl + '"', st.capP1, st.capP2, c.totAll.pre29, c.totAll.d29, c.totAll.d30_31, c.totAll.p2, c.totAll.d4, c.totAll.d5, c.totFirm.total, c.netRefund].join(','));
       });
     } else {
@@ -4996,10 +5116,11 @@
     document.getElementById('dispatchOverlay').classList.remove('open');
     openDepotDrawer('dispatch');
   });
-  document.getElementById('dsModeGroup').addEventListener('click', function(e) {
-    var b = e.target.closest('[data-ds-mode]');
-    if (!b || state.activeView === 'GROUP') return;
-    getActiveStation().orderMode = b.getAttribute('data-ds-mode');
+  document.getElementById('chkDsStrict').addEventListener('change', function() {
+    if (state.activeView === 'GROUP') return;
+    var st = getActiveStation();
+    var wantStrict = Boolean(this.checked) && hasActiveFirmOrders(st, state.stockDateIdx);
+    st.orderMode = wantStrict ? 'strict' : 'auto';
     persistState(state);
     renderKpis();
     renderMainWorkspace();
@@ -5059,13 +5180,18 @@
     var day = Number(inp.getAttribute('data-dsday'));
     var val = parseCleanNum(stripped, false);
     var st = getActiveStation();
+    var hadActiveBefore = hasActiveFirmOrders(st, state.stockDateIdx);
     if (!st.firmOrders) st.firmOrders = {};
     if (val > 0) {
+      if (!hadActiveBefore) st.orderMode = 'auto';
       if (!st.firmOrders[pid]) st.firmOrders[pid] = {};
       st.firmOrders[pid][day] = val;
     } else if (st.firmOrders[pid]) {
       delete st.firmOrders[pid][day];
       if (Object.keys(st.firmOrders[pid]).length === 0) delete st.firmOrders[pid];
+    }
+    if (!hasActiveFirmOrders(st, state.stockDateIdx) && st.orderMode === 'strict') {
+      st.orderMode = 'auto';
     }
     var otherSel = inp.closest('.ds-mobile-list') ? '.ds-table-wrap' : '.ds-mobile-list';
     var other = document.querySelector('#dispatchBody ' + otherSel + ' input[data-dspid="' + pid + '"][data-dsday="' + day + '"]');
