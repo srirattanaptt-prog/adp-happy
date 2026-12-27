@@ -1388,7 +1388,7 @@
     font-weight: 500;
     color: var(--text-sec);
   }
-  .ds-strict-toggle {
+  .ds-auto-toggle {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -1403,13 +1403,13 @@
     background: var(--surface);
     transition: border-color 0.15s, color 0.15s, background 0.15s;
   }
-  .ds-strict-toggle:hover { border-color: var(--border-strong); color: var(--text); }
-  .ds-strict-toggle.is-on {
+  .ds-auto-toggle:hover { border-color: var(--border-strong); color: var(--text); }
+  .ds-auto-toggle.is-on {
     border-color: var(--text);
     color: var(--text);
     background: #F8FAFC;
   }
-  .ds-strict-toggle input {
+  .ds-auto-toggle input {
     position: absolute;
     opacity: 0;
     width: 1px;
@@ -1437,13 +1437,13 @@
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.2);
     transition: transform 0.16s ease;
   }
-  .ds-strict-toggle input:checked + .ds-switch {
+  .ds-auto-toggle input:checked + .ds-switch {
     background: var(--text);
   }
-  .ds-strict-toggle input:checked + .ds-switch::after {
+  .ds-auto-toggle input:checked + .ds-switch::after {
     transform: translateX(13px);
   }
-  .ds-strict-toggle input:focus-visible + .ds-switch {
+  .ds-auto-toggle input:focus-visible + .ds-switch {
     box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px var(--text);
   }
   .ds-kpi-strip {
@@ -2085,10 +2085,10 @@
           </div>
           <div class="ds-actions">
             <span id="dsAutoHint" class="ds-auto-hint">ระบบเติมส่วนขาดให้อัตโนมัติ</span>
-            <label id="dsStrictWrap" class="ds-strict-toggle" style="display:none;" title="ปิดการเติมส่วนขาดอัตโนมัติ เพื่อจำลองสต็อกและโควตาจากคิวรถที่คีย์ไว้ 100%">
-              <input type="checkbox" id="chkDsStrict">
+            <label id="dsAutoWrap" class="ds-auto-toggle" style="display:none;" title="เปิด = ระบบช่วยเติมส่วนที่ยังขาดให้อัตโนมัติ · ปิด = คำนวณตามคิวรถที่คีย์ไว้ 100% พร้อมเตือนหลุมขาด/ต่ำ">
+              <input type="checkbox" id="chkDsAuto" checked>
               <span class="ds-switch" aria-hidden="true"></span>
-              <span>ไม่เติมส่วนขาด (เช็กตามคิวรถนี้)</span>
+              <span>เติมส่วนขาดอัตโนมัติ</span>
             </label>
           </div>
         </div>
@@ -3919,7 +3919,7 @@
       var r = calculateStation(st, idx, s);
       var dp = getDepotById(st.depotId);
       isStrictMode = r.isStrict;
-      titleStr = st.name + ' · สต็อกเช้า ' + DATES[idx].label + (dp ? (' · ' + dp.name) : '') + (isStrictMode ? ' · โหมดจำลองยอดสั่งจริง' : '');
+      titleStr = st.name + ' · สต็อกเช้า ' + DATES[idx].label + (dp ? (' · ' + dp.name) : '') + (isStrictMode ? ' · ตามคิวรถจริง' : '');
       hasPrem = r.hasPremium; ullageWarnList = r.ullageWarnList;
       pre29 = r.totAll.pre29; d29 = r.totAll.d29; d30_31 = r.totAll.d30_31;
       p2 = r.totAll.p2; d4 = r.totAll.d4; d5 = r.totAll.d5;
@@ -4441,7 +4441,7 @@
   function syncDispatchControls(st, res) {
     var hasActive = res && res.totFirm && res.totFirm.total > 0;
     var hasAny = hasAnyFirmOrders(st);
-    var isStrictNow = Boolean(res && res.isStrict);
+    var isAutoOn = !(res && res.isStrict);
 
     var clearBtn = document.getElementById('btnDsClear');
     if (clearBtn) clearBtn.style.display = hasAny ? 'inline-flex' : 'none';
@@ -4449,12 +4449,12 @@
     var autoHint = document.getElementById('dsAutoHint');
     if (autoHint) autoHint.style.display = hasActive ? 'none' : 'inline';
 
-    var wrap = document.getElementById('dsStrictWrap');
-    var chk = document.getElementById('chkDsStrict');
+    var wrap = document.getElementById('dsAutoWrap');
+    var chk = document.getElementById('chkDsAuto');
     if (wrap && chk) {
       wrap.style.display = hasActive ? 'inline-flex' : 'none';
-      chk.checked = isStrictNow;
-      wrap.classList.toggle('is-on', isStrictNow);
+      chk.checked = isAutoOn;
+      wrap.classList.toggle('is-on', isAutoOn);
     }
   }
 
@@ -4470,7 +4470,7 @@
       var cards = state.stations.map(function(st) {
         var r = calculateStation(st, idx, s);
         var dp = getDepotById(st.depotId);
-        var modeLbl = r.isStrict ? 'ตามคิวรถจริง (ไม่เติมส่วนขาด)' : 'เติมส่วนขาดอัตโนมัติ';
+        var modeLbl = r.isStrict ? 'ตามคิวรถจริง' : 'เติมส่วนขาดอัตโนมัติ';
         var alertCnt = r.dispatchAlerts.closedDays.length + r.dispatchAlerts.overflows.length + r.dispatchAlerts.stockouts.length;
         return '<div class="dp-group-row">' +
           '<div>' +
@@ -4631,7 +4631,7 @@
     var metaExtra = '';
     if (!isGroup) {
       if (activeDp) metaExtra += ' · คลังหลัก: ' + escHtml(activeDp.name) + ' (' + escHtml(fmtDepotHours(activeDp.hours)) + ')';
-      metaExtra += ' · ' + (rPr.isStrict ? 'ตามคิวรถจริง (ไม่เติมส่วนขาด)' : 'เติมส่วนขาดอัตโนมัติ');
+      metaExtra += ' · ' + (rPr.isStrict ? 'ตามคิวรถจริง' : 'เติมส่วนขาดอัตโนมัติ');
     }
 
     var temp = document.createElement('div');
@@ -4727,7 +4727,7 @@
       state.stations.forEach(function(st) {
         var c = calculateStation(st, idx, state.settings);
         var dp = getDepotById(st.depotId);
-        var modeLbl = c.isStrict ? 'ตามคิวรถจริง (ไม่เติมส่วนขาด)' : 'เติมส่วนขาดอัตโนมัติ';
+        var modeLbl = c.isStrict ? 'ตามคิวรถจริง' : 'เติมส่วนขาดอัตโนมัติ';
         lines.push(['"' + st.name.replace(/"/g, '""') + '"', '"' + (dp ? dp.name : '') + '"', '"' + modeLbl + '"', st.capP1, st.capP2, c.totAll.pre29, c.totAll.d29, c.totAll.d30_31, c.totAll.p2, c.totAll.d4, c.totAll.d5, c.totFirm.total, c.netRefund].join(','));
       });
     } else {
@@ -5116,11 +5116,11 @@
     document.getElementById('dispatchOverlay').classList.remove('open');
     openDepotDrawer('dispatch');
   });
-  document.getElementById('chkDsStrict').addEventListener('change', function() {
+  document.getElementById('chkDsAuto').addEventListener('change', function() {
     if (state.activeView === 'GROUP') return;
     var st = getActiveStation();
-    var wantStrict = Boolean(this.checked) && hasActiveFirmOrders(st, state.stockDateIdx);
-    st.orderMode = wantStrict ? 'strict' : 'auto';
+    var wantAuto = Boolean(this.checked);
+    st.orderMode = (!wantAuto && hasActiveFirmOrders(st, state.stockDateIdx)) ? 'strict' : 'auto';
     persistState(state);
     renderKpis();
     renderMainWorkspace();
