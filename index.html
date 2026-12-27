@@ -2468,7 +2468,7 @@
     return arr;
   }
 
-  function calculateProduct(data, meta, dateIdx, settings, allFirmByDay, isStrict) {
+  function calculateProduct(data, meta, dateIdx, settings, allFirmByDay, isStrict, hasPastP1, hasPastP2) {
     var daily = Math.max(0, Number(data.avgDaily) || 0);
     var cap = Math.max(0, Number(data.capacity) || 0);
     var stockStart = Math.max(0, Number(data.stock) || 0);
@@ -2596,33 +2596,35 @@
     var warnUllage5 = (order5 > 0 && cap > 0 && order5 > morningSpace5);
     var exceedCap5 = (order5 > 0 && cap > 0 && order5 > cap);
 
-    // Continuous full-period estimates across stockDateIdx (0..10) preserving past recorded firmOrders!
+    // Continuous full-period estimates across stockDateIdx (0..10) using station-level recorded-past flags
     var pastP1Firm = 0;
     for (var pp1 = 3; pp1 <= Math.min(5, dateIdx - 1); pp1++) pastP1Firm += (allF[pp1] || 0);
+    var useRecordedP1 = Boolean(hasPastP1) || pastP1Firm > 0;
     var fullP1Est;
     if (dateIdx <= 3) {
       fullP1Est = order29 + order30_31;
     } else if (dateIdx === 4) {
-      fullP1Est = (pastP1Firm > 0 ? pastP1Firm : daily) + order30_31;
+      fullP1Est = (useRecordedP1 ? pastP1Firm : daily) + order30_31;
     } else if (dateIdx === 5) {
-      fullP1Est = (pastP1Firm > 0 ? pastP1Firm : (daily + promoDaily)) + order30_31;
+      fullP1Est = (useRecordedP1 ? pastP1Firm : (daily + promoDaily)) + order30_31;
     } else if (dateIdx === 6) {
-      fullP1Est = (pastP1Firm > 0 ? pastP1Firm : (daily + promoDaily * 2 + Math.max(0, Math.round(stockStart - safetyStock))));
+      fullP1Est = (useRecordedP1 ? pastP1Firm : (daily + promoDaily * 2 + Math.max(0, Math.round(stockStart - safetyStock))));
     } else {
-      fullP1Est = (pastP1Firm > 0 ? pastP1Firm : (daily + promoDaily * 2));
+      fullP1Est = (useRecordedP1 ? pastP1Firm : (daily + promoDaily * 2));
     }
 
     var pastP2Firm = 0;
     for (var pp2 = 6; pp2 <= Math.min(8, dateIdx - 1); pp2++) pastP2Firm += (allF[pp2] || 0);
+    var useRecordedP2 = Boolean(hasPastP2) || pastP2Firm > 0;
     var fullP2Est;
     if (dateIdx <= 6) {
       fullP2Est = order1_3;
     } else if (dateIdx === 7) {
-      fullP2Est = (pastP2Firm > 0 ? pastP2Firm : promoDaily) + order1_3;
+      fullP2Est = (useRecordedP2 ? pastP2Firm : promoDaily) + order1_3;
     } else if (dateIdx === 8) {
-      fullP2Est = (pastP2Firm > 0 ? pastP2Firm : (promoDaily * 2)) + order1_3;
+      fullP2Est = (useRecordedP2 ? pastP2Firm : (promoDaily * 2)) + order1_3;
     } else {
-      fullP2Est = (pastP2Firm > 0 ? pastP2Firm : (promoDaily * 3));
+      fullP2Est = (useRecordedP2 ? pastP2Firm : (promoDaily * 3));
     }
 
     return {
@@ -2702,7 +2704,7 @@
     return days;
   }
 
-  function calculateStation(st, dateIdx, settings, ignoreFirm) {
+  function calculateStation(st, dateIdx, settings, firmMode) {
     var rows = [];
     var totAll = { pre29: 0, d29: 0, d30_31: 0, p2: 0, d4: 0, d5: 0 };
     var totReg = { pre29: 0, d29: 0, d30_31: 0, p2: 0, d4: 0, d5: 0 };
@@ -2713,22 +2715,48 @@
     var p2RegForCalc = 0;
     var hasPremium = false;
     var ullageWarnList = [];
-    var isStrict = !ignoreFirm && st.orderMode === 'strict';
+    var ignoreAllFirm = (firmMode === true);
+    var pastOnlyFirm = (firmMode === 'pastOnly');
+    var isStrict = !ignoreAllFirm && !pastOnlyFirm && st.orderMode === 'strict';
     var dp = getDepotById(st.depotId);
+
+    // Station-level check: did the station record ANY actual deliveries in past days of P1 (3..5) or P2 (6..8)?
+    var hasPastP1 = false;
+    var hasPastP2 = false;
+    if (!ignoreAllFirm) {
+      PRODUCT_CATALOG.forEach(function(meta) {
+        if (!meta.promoEligible) return;
+        var data = st.products[meta.id];
+        if (!data || !data.enabled) return;
+        var arr0 = getProductFirmArray(st, meta.id, 0);
+        for (var p1d = 3; p1d <= Math.min(5, dateIdx - 1); p1d++) {
+          if (arr0[p1d] > 0) hasPastP1 = true;
+        }
+        for (var p2d = 6; p2d <= Math.min(8, dateIdx - 1); p2d++) {
+          if (arr0[p2d] > 0) hasPastP2 = true;
+        }
+      });
+    }
 
     PRODUCT_CATALOG.forEach(function(meta) {
       var data = st.products[meta.id];
       if (!data || !data.enabled) return;
       if (!meta.promoEligible) hasPremium = true;
-      var allF = ignoreFirm ? [0,0,0,0,0,0,0,0,0,0,0] : getProductFirmArray(st, meta.id, 0);
-      var calc = calculateProduct(data, meta, dateIdx, settings, allF, isStrict);
+      var allF = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      if (!ignoreAllFirm) {
+        allF = getProductFirmArray(st, meta.id, 0);
+        if (pastOnlyFirm) {
+          for (var fd = dateIdx; fd <= 10; fd++) allF[fd] = 0;
+        }
+      }
+      var calc = calculateProduct(data, meta, dateIdx, settings, allF, isStrict, hasPastP1, hasPastP2);
       rows.push({ meta: meta, data: data, calc: calc });
     });
 
     var regRows = rows.filter(function(item) { return item.meta.promoEligible; });
 
     // 3-Step Quota-First Priority Optimizer (AUTO mode only; fills BOTH Cap 1 & Cap 2 to 100% as First Priority
-    // within physical tank ceiling maxTankTarget, shifting ONLY flexible residuals and NEVER overwriting firm orders)
+    // within physical tank ceiling maxTankTarget across ALL days 31 Dec..5 Jan, NEVER overwriting firm orders)
     if (!isStrict) {
       // Step A (dateIdx <= 5): Shift Period 2 excess over Cap 2 into unused Cap 1 (up to maxTankTarget on 31 Dec)
       if (dateIdx <= 5) {
@@ -2763,15 +2791,18 @@
         }
       }
 
-      // Step B (dateIdx <= 8): Fill Cap 2 to 100% FIRST PRIORITY using all available tank ullage on 3 Jan
-      // (Absorbs flexible res4 + res5 first, then stocks up into remaining maxTankTarget ullage if still short)
+      // Step B (dateIdx <= 8): Fill Cap 2 to 100% FIRST PRIORITY using all safe tank ullage (guards s3, s4, s5)
       if (dateIdx <= 8) {
         var curP2B = 0;
         regRows.forEach(function(item) { curP2B += item.calc.fullP2Est; });
         var targetB = Math.max(0, st.capP2 - curP2B);
         if (targetB > 0) {
           var getRoomB = function(it) {
-            return Math.max(0, Math.round(it.calc.maxTankTarget - it.calc.stockEnd3));
+            var c = it.calc;
+            var r3 = Math.max(0, Math.round(c.maxTankTarget - c.stockEnd3));
+            var r4 = c.res4 + Math.max(0, Math.round(c.maxTankTarget - c.stockEnd4));
+            var r5 = c.res4 + c.res5 + Math.max(0, Math.round(c.maxTankTarget - c.stockEnd5));
+            return Math.min(r3, r4, r5);
           };
           var shiftItemsB = regRows.filter(function(it) { return getRoomB(it) > 0; });
           var sharesB = allocateProportional(shiftItemsB, targetB, getRoomB);
@@ -2798,17 +2829,19 @@
         }
       }
 
-      // Step C (dateIdx <= 5): Fill Cap 1 to 100% FIRST PRIORITY using all available tank ullage on BOTH 31 Dec & 3 Jan
-      // (Preserves Cap 2 at 100%; absorbs remaining res4 + res5 first, then stocks up into remaining ullage)
+      // Step C (dateIdx <= 5): Fill Cap 1 to 100% FIRST PRIORITY using all safe tank ullage (guards s31, s3, s4, s5)
       if (dateIdx <= 5) {
         var curP1C = 0;
         regRows.forEach(function(item) { curP1C += item.calc.fullP1Est; });
         var targetC = Math.max(0, st.capP1 - curP1C);
         if (targetC > 0) {
           var getRoomC = function(it) {
-            var r31 = Math.max(0, Math.round(it.calc.maxTankTarget - it.calc.stockEnd31));
-            var r3 = Math.max(0, Math.round(it.calc.maxTankTarget - it.calc.stockEnd3));
-            return Math.min(r31, r3);
+            var c = it.calc;
+            var r31 = Math.max(0, Math.round(c.maxTankTarget - c.stockEnd31));
+            var r3 = Math.max(0, Math.round(c.maxTankTarget - c.stockEnd3));
+            var r4 = c.res4 + Math.max(0, Math.round(c.maxTankTarget - c.stockEnd4));
+            var r5 = c.res4 + c.res5 + Math.max(0, Math.round(c.maxTankTarget - c.stockEnd5));
+            return Math.min(r31, r3, r4, r5);
           };
           var shiftItemsC = regRows.filter(function(it) { return getRoomC(it) > 0; });
           var sharesC = allocateProportional(shiftItemsC, targetC, getRoomC);
@@ -2937,6 +2970,8 @@
       totFirm: totFirm,
       snap: snap,
       isStrict: isStrict,
+      hasPastP1: hasPastP1,
+      hasPastP2: hasPastP2,
       hasPremium: hasPremium,
       ullageWarnList: ullageWarnList,
       dispatchAlerts: dispatchAlerts,
@@ -2958,10 +2993,11 @@
   }
 
   /* Smart Depot-Aware 1,000-L Quota-First Auto-Fill Engine
-     Priority 1: Zero stockouts & avoid closed depot days
+     Priority 1: Zero stockouts & avoid closed depot days (while honoring past recorded deliveries)
      Priority 2: Fill BOTH Quota Period 1 (60%) & Period 2 (40%) to 100% within tank ceiling */
   function buildAutoFillFirmOrders(st, dateIdx, settings) {
-    var optRes = calculateStation(st, dateIdx, settings, true);
+    // Use 'pastOnly' so optRes honors already-recorded deliveries (t < dateIdx) without over-ordering mid-promo!
+    var optRes = calculateStation(st, dateIdx, settings, 'pastOnly');
     var dp = getDepotById(st.depotId);
     var isOpen = function(dayIdx) { return getDepotStatusForDay(dp, dayIdx) !== 'X'; };
     var firm = {};
@@ -3035,8 +3071,11 @@
       if (Object.keys(dayMap).length > 0) firm[pid] = dayMap;
     });
 
-    // QUOTA-FIRST 1,000-L ALIGNMENT ENGINE
+    // QUOTA-FIRST 1,000-L ALIGNMENT ENGINE (Station-level recorded-past awareness & independent pass guards)
     var regItems = optRes.rows.filter(function(it) { return it.meta.promoEligible && it.calc.daily > 0 && it.calc.cap > 0; });
+    var hasPastP1 = optRes.hasPastP1;
+    var hasPastP2 = optRes.hasPastP2;
+
     var simEnds = function(it, dMap) {
       var s = Math.max(0, Number(it.data.stock) || 0);
       var ends = {};
@@ -3060,14 +3099,15 @@
         var dm = firm[it.meta.id] || {};
         var pastP1 = 0;
         for (var p = 3; p <= Math.min(5, dateIdx - 1); p++) pastP1 += (dm[p] || 0);
+        var useRec = hasPastP1 || pastP1 > 0;
         if (dateIdx <= 3) {
           tot += (dm[3] || 0) + (dm[4] || 0) + (dm[5] || 0);
         } else if (dateIdx === 4) {
-          tot += (pastP1 > 0 ? pastP1 : it.calc.daily) + (dm[4] || 0) + (dm[5] || 0);
+          tot += (useRec ? pastP1 : it.calc.daily) + (dm[4] || 0) + (dm[5] || 0);
         } else if (dateIdx === 5) {
-          tot += (pastP1 > 0 ? pastP1 : (it.calc.daily + it.calc.promoDaily)) + (dm[5] || 0);
+          tot += (useRec ? pastP1 : (it.calc.daily + it.calc.promoDaily)) + (dm[5] || 0);
         } else {
-          tot += (pastP1 > 0 ? pastP1 : it.calc.fullP1Est);
+          tot += (useRec ? pastP1 : it.calc.fullP1Est);
         }
       });
       return tot;
@@ -3078,14 +3118,15 @@
         var dm = firm[it.meta.id] || {};
         var pastP2 = 0;
         for (var p = 6; p <= Math.min(8, dateIdx - 1); p++) pastP2 += (dm[p] || 0);
+        var useRec = hasPastP2 || pastP2 > 0;
         if (dateIdx <= 6) {
           tot += (dm[6] || 0) + (dm[7] || 0) + (dm[8] || 0);
         } else if (dateIdx === 7) {
-          tot += (pastP2 > 0 ? pastP2 : it.calc.promoDaily) + (dm[7] || 0) + (dm[8] || 0);
+          tot += (useRec ? pastP2 : it.calc.promoDaily) + (dm[7] || 0) + (dm[8] || 0);
         } else if (dateIdx === 8) {
-          tot += (pastP2 > 0 ? pastP2 : (it.calc.promoDaily * 2)) + (dm[8] || 0);
+          tot += (useRec ? pastP2 : (it.calc.promoDaily * 2)) + (dm[8] || 0);
         } else {
-          tot += (pastP2 > 0 ? pastP2 : it.calc.fullP2Est);
+          tot += (useRec ? pastP2 : it.calc.fullP2Est);
         }
       });
       return tot;
@@ -3169,34 +3210,37 @@
       return true;
     };
 
-    var guard = 0;
-    // Pass 1A: Shift P2 excess over Cap 2 -> unused Cap 1
+    // Pass 1A: Shift P2 excess over Cap 2 -> unused Cap 1 (independent 500-step guard)
     if (p1Open.length > 0 && p2Open.length > 0) {
       var lastP1 = p1Open[p1Open.length - 1];
-      while (guard++ < 80 && sumRegP1() + 1000 <= st.capP1 && sumRegP2() >= st.capP2 + 1000) {
+      var g1a = 0;
+      while (g1a++ < 500 && sumRegP1() + 1000 <= st.capP1 && sumRegP2() >= st.capP2 + 1000) {
         if (!shiftEarlier1k(lastP1, p2Open)) break;
       }
     }
-    // Pass 1B: Shift P1 excess over Cap 1 -> unused Cap 2 (eliminates rounding imbalance safely)
+    // Pass 1B: Shift P1 excess over Cap 1 -> unused Cap 2 (independent 500-step guard)
     if (p1Open.length > 0 && p2Open.length > 0) {
       var firstP2 = p2Open[0];
-      while (guard++ < 160 && sumRegP1() >= st.capP1 + 1000 && sumRegP2() + 1000 <= st.capP2) {
+      var g1b = 0;
+      while (g1b++ < 500 && sumRegP1() >= st.capP1 + 1000 && sumRegP2() + 1000 <= st.capP2) {
         if (!shiftLater1k(p1Open, firstP2)) break;
       }
     }
-    // Pass 2: Fill Cap 2 to 100% FIRST PRIORITY (shift from post-promo 4-5 Jan first, then top up directly into tank room)
+    // Pass 2: Fill Cap 2 to 100% FIRST PRIORITY (independent 500-step guard)
     if (p2Open.length > 0) {
       var lastP2 = p2Open[p2Open.length - 1];
-      while (guard++ < 260 && sumRegP2() < st.capP2) {
+      var g2 = 0;
+      while (g2++ < 500 && sumRegP2() < st.capP2) {
         if (postOpen.length > 0 && shiftEarlier1k(lastP2, postOpen)) continue;
         if (sumRegP2() + 1000 <= st.capP2 && addDirect1k(lastP2)) continue;
         break;
       }
     }
-    // Pass 3: Fill Cap 1 to 100% FIRST PRIORITY (shift from post-promo 4-5 Jan first, then top up directly into tank room)
+    // Pass 3: Fill Cap 1 to 100% FIRST PRIORITY (independent 500-step guard)
     if (p1Open.length > 0) {
       var lastP1b = p1Open[p1Open.length - 1];
-      while (guard++ < 360 && sumRegP1() < st.capP1) {
+      var g3 = 0;
+      while (g3++ < 500 && sumRegP1() < st.capP1) {
         if (postOpen.length > 0 && shiftEarlier1k(lastP1b, postOpen)) continue;
         if (sumRegP1() + 1000 <= st.capP1 && addDirect1k(lastP1b)) continue;
         break;
@@ -3721,14 +3765,20 @@
     if (dsLbl) {
       if (state.activeView === 'GROUP') {
         var gTot = 0;
+        var anyStrict = false;
         state.stations.forEach(function(stG) {
+          if (stG.orderMode === 'strict') anyStrict = true;
           gTot += calculateStation(stG, state.stockDateIdx, state.settings).totFirm.total;
         });
-        dsLbl.textContent = gTot > 0 ? ('แผนสั่งลงรถ (' + fmtInt(gTot) + ' ล.)') : 'แผนสั่งลงรถ';
+        if (gTot > 0) dsLbl.textContent = 'แผนสั่งลงรถ (' + fmtInt(gTot) + ' ล.)';
+        else if (anyStrict) dsLbl.textContent = 'แผนสั่งลงรถ (จำลองจริง)';
+        else dsLbl.textContent = 'แผนสั่งลงรถ';
       } else {
         var st2 = getActiveStation();
         var r2 = calculateStation(st2, state.stockDateIdx, state.settings);
-        dsLbl.textContent = r2.totFirm.total > 0 ? ('แผนสั่งลงรถ (' + fmtInt(r2.totFirm.total) + ' ล.)') : 'แผนสั่งลงรถ';
+        if (r2.totFirm.total > 0) dsLbl.textContent = 'แผนสั่งลงรถ (' + fmtInt(r2.totFirm.total) + ' ล.)';
+        else if (st2.orderMode === 'strict') dsLbl.textContent = 'แผนสั่งลงรถ (จำลองจริง)';
+        else dsLbl.textContent = 'แผนสั่งลงรถ';
       }
     }
   }
@@ -3997,7 +4047,7 @@
     var lines = [];
 
     if (openDays.length === 4) {
-      lines.push('<b>สถานะดีเยี่ยม:</b> เปิดทำการครบทุกวันช่วงโปรฯ ปีใหม่ (31 ธ.ค. – 3 ม.ค.) เวลา ' + escHtml(dp.hours) + ' น. สามารถจัดรอบลงน้ำมันได้ต่อเนื่องทุกวัน');
+      lines.push('<b>สถานะดีเยี่ยม:</b> เปิดทำการครบทุกวันช่วงโปรฯ ปีใหม่ (31 ธ.ค. – 3 ม.ค.)' + (dp.hours && dp.hours !== '—' ? (' เวลา ' + escHtml(fmtDepotHours(dp.hours))) : '') + ' สามารถจัดรอบลงน้ำมันได้ต่อเนื่องทุกวัน');
     } else if (closedDays.length === 4) {
       lines.push('<b>คลังปิดตลอดช่วงปีใหม่ (31 ธ.ค. – 3 ม.ค.):</b> กรุณาจัดส่งยอดช่วง 1 ให้เสร็จภายใน 29–30 ธ.ค. หรือพิจารณาเปลี่ยนรับจากคลังสำรองที่เปิดทำการ');
     } else if (noticeDays.length === 4) {
@@ -4008,7 +4058,7 @@
       } else if (s31 === 'N') {
         lines.push('<b>ช่วงที่ 1 (29–31 ธ.ค.):</b> วันที่ 31 ธ.ค. ตามประกาศหน้าคลัง กรุณาเช็กเวลาเปิดจริงก่อนจัดคิว');
       } else {
-        lines.push('<b>ช่วงที่ 1 (29–31 ธ.ค.):</b> เปิดทำการปกติถึง 31 ธ.ค. (' + escHtml(dp.hours) + ' น.)');
+        lines.push('<b>ช่วงที่ 1 (29–31 ธ.ค.):</b> เปิดทำการปกติถึง 31 ธ.ค.' + (dp.hours && dp.hours !== '—' ? (' (' + escHtml(fmtDepotHours(dp.hours)) + ')') : ''));
       }
 
       var p2Open = [], p2Closed = [], p2Notice = [];
@@ -4077,7 +4127,7 @@
         var gRows = pinnedStations.map(function(st) {
           var dp = getDepotById(st.depotId);
           return '<div class="dp-group-row">' +
-            '<div><div class="dp-name">' + escHtml(st.name) + '</div><div class="dp-meta">' + escHtml(dp.name) + ' · ' + escHtml(dp.hours) + ' น.</div></div>' +
+            '<div><div class="dp-name">' + escHtml(st.name) + '</div><div class="dp-meta">' + escHtml(dp.name) + ' · ' + escHtml(fmtDepotHours(dp.hours)) + '</div></div>' +
             '<div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">' +
               '<span style="font-size:10.5px; color:var(--text-muted);">31ธ.ค.</span>' + depotStatusBadge(dp.st[4], false) +
               '<span style="font-size:10.5px; color:var(--text-muted);">1ม.ค.</span>' + depotStatusBadge(dp.st[5], false) +
@@ -4465,9 +4515,20 @@
 
     var temp = document.createElement('div');
     temp.innerHTML = elDesktopWrap.innerHTML;
-    temp.querySelectorAll('input').forEach(function(inp) {
+    var liveInputs = elDesktopWrap.querySelectorAll('input');
+    temp.querySelectorAll('input').forEach(function(inp, inpIdx) {
       var span = document.createElement('span');
-      span.textContent = inp.value;
+      var pid = inp.getAttribute('data-pid');
+      var field = inp.getAttribute('data-field');
+      var valText = '';
+      if (!isGroup && activeSt && pid && field && activeSt.products[pid] && activeSt.products[pid][field] !== undefined) {
+        valText = fmtInt(activeSt.products[pid][field]);
+      } else if (liveInputs[inpIdx]) {
+        valText = liveInputs[inpIdx].value;
+      } else {
+        valText = inp.value;
+      }
+      span.textContent = valText;
       span.style.fontWeight = '600';
       inp.parentNode.replaceChild(span, inp);
     });
