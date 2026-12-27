@@ -4239,7 +4239,14 @@
         ? '<span style="color:var(--text-muted); font-weight:500;">(ตรงแนวโน้มแล้ว)</span>'
         : '<button type="button" class="gs-apply-btn is-live" data-gs-apply="' + pred.predictedPct + '">ใช้ +' + pred.predictedPct + '%</button>';
       parts.push('<span class="gs-pred-txt is-live">แนวโน้มจริง +' + pred.predictedPct + '% (' + pred.obsCount + ' วัน)</span>' + applyHtml);
- else if (!(res && res.isStrict)) {
+    } else if (pred.status === 'baseline' && pred.baselinePct !== null) {
+      var bRound = Math.round(pred.baselinePct);
+      var bMatched = Math.round(curG) === bRound;
+      var bBtn = bMatched
+        ? ''
+        : '<button type="button" class="gs-apply-btn" data-gs-apply="' + bRound + '">ใช้ +' + bRound + '%</button>';
+      parts.push('<span class="gs-pred-txt is-base">ฐาน 5 วัน OR +' + pred.baselinePct + '%</span>' + bBtn);
+    } else if (!(res && res.isStrict)) {
       parts.push('<span class="gs-pred-txt">' + escHtml(pred.reason || 'รอข้อมูลจริงช่วงโปรฯ') + '</span>');
     }
     return parts.join('');
@@ -4966,7 +4973,9 @@
           : 'ForecastDaily (ทุกวัน) = round(Daily × (1 + ' + tlGrowthPct + '%))\nOrder_30_31 = Firm + max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_29 − Firm) + PullForward') +
           (tlPred && tlPred.status === 'live'
             ? ('\n• พยากรณ์ EWMA (' + tlPred.obsCount + ' วันจริง, α=0.65, λ=1.0): Raw=' + tlPred.rawEwmaPct + '% → แนะนำ +' + tlPred.predictedPct + '% (น้ำหนักข้อมูลจริง ' + tlPred.obsWeightPct + '% / Prior +' + tlPred.priorPct + '%)')
-            : (tlPred ? ('\n• พยากรณ์แนวโน้มจริง: NULL (' + tlPred.reason + ')') : '')) +
+            : (tlPred && tlPred.baselinePct !== null
+              ? ('\n• สัญญาณฐาน 5 วัน OR เทียบวันขายปกติ: +' + tlPred.baselinePct + '% (พยากรณ์จริงช่วงโปรฯ: NULL · ' + tlPred.reason + ')')
+              : (tlPred ? ('\n• พยากรณ์แนวโน้มจริง: NULL (' + tlPred.reason + ')') : ''))) +
           firmLine(d30_31, firmObj.d30_31) +
           '\n• เทียบโควตาช่วง 1 (เกรดมาตรฐาน): ' + fmtInt(p1Reg) + ' / ' + fmtInt(cap1) + ' ล. (' + p1Pct + '%)',
         note: p1Note,
