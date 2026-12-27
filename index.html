@@ -545,6 +545,26 @@
     color: var(--emerald);
   }
   .gs-apply-btn.is-live:hover { border-color: var(--emerald); }
+  .gs-mode-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--amber);
+    white-space: nowrap;
+  }
+  .gs-recalc-btn {
+    border: 1px solid var(--text);
+    background: var(--text);
+    color: #FFFFFF;
+    font-family: var(--font);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .gs-recalc-btn:hover { background: #1E293B; border-color: #1E293B; }
   @media (max-width: 767px) {
     .growth-strip { padding: 10px 14px; gap: 8px; }
     .gs-track-box { width: 132px; height: 32px; }
@@ -4028,23 +4048,29 @@
     return 'calc(8px + (100% - 16px) * ' + (c / 100) + ')';
   }
 
-  function buildGrowthPredHtml(st, curG, pred) {
+  function buildGrowthPredHtml(st, curG, pred, res) {
+    var parts = [];
+    if (res && res.isStrict) {
+      parts.push('<span class="gs-mode-tag">ล็อกตามคิวรถ</span>');
+      parts.push('<button type="button" class="gs-recalc-btn" data-gs-recalc="1">คำนวณใหม่ตาม +' + fmtDec(curG) + '%</button>');
+    }
     if (pred.status === 'live') {
       var isMatched = Math.round(curG) === pred.predictedPct;
       var applyHtml = isMatched
         ? '<span style="color:var(--text-muted); font-weight:500;">(ตรงแนวโน้มแล้ว)</span>'
         : '<button type="button" class="gs-apply-btn is-live" data-gs-apply="' + pred.predictedPct + '">ใช้ +' + pred.predictedPct + '%</button>';
-      return '<span class="gs-pred-txt is-live">แนวโน้มจริง +' + pred.predictedPct + '% (' + pred.obsCount + ' วัน)</span>' + applyHtml;
-    }
-    if (pred.status === 'baseline' && pred.baselinePct !== null) {
+      parts.push('<span class="gs-pred-txt is-live">แนวโน้มจริง +' + pred.predictedPct + '% (' + pred.obsCount + ' วัน)</span>' + applyHtml);
+    } else if (pred.status === 'baseline' && pred.baselinePct !== null) {
       var bRound = Math.round(pred.baselinePct);
       var bMatched = Math.round(curG) === bRound;
       var bBtn = bMatched
         ? ''
         : '<button type="button" class="gs-apply-btn" data-gs-apply="' + bRound + '">ใช้ +' + bRound + '%</button>';
-      return '<span class="gs-pred-txt is-base">ฐาน 5 วัน OR +' + pred.baselinePct + '%</span>' + bBtn;
+      parts.push('<span class="gs-pred-txt is-base">ฐาน 5 วัน OR +' + pred.baselinePct + '%</span>' + bBtn);
+    } else if (!(res && res.isStrict)) {
+      parts.push('<span class="gs-pred-txt">' + escHtml(pred.reason || 'รอข้อมูลจริงช่วงโปรฯ') + '</span>');
     }
-    return '<span class="gs-pred-txt">' + escHtml(pred.reason || 'รอข้อมูลจริงช่วงโปรฯ') + '</span>';
+    return parts.join('');
   }
 
   function renderGrowthStrip() {
@@ -4099,7 +4125,7 @@
         '<div class="gs-presets">' + pillHtml + '</div>' +
         '<span id="gsDailyEst" class="gs-daily-est">' + (sumPromoReg > 0 ? ('~' + fmtInt(sumPromoReg) + ' ล./วัน') : '') + '</span>' +
       '</div>' +
-      '<div id="gsPredWrap" class="gs-right">' + buildGrowthPredHtml(st, curG, pred) + '</div>';
+      '<div id="gsPredWrap" class="gs-right">' + buildGrowthPredHtml(st, curG, pred, res) + '</div>';
   }
 
   function updateGrowthStripLive() {
@@ -4133,7 +4159,8 @@
     }
     if (predWrap) {
       var pred = computeGrowthPrediction(st, state.stockDateIdx);
-      predWrap.innerHTML = buildGrowthPredHtml(st, curG, pred);
+      var resNow = calculateStation(st, state.stockDateIdx, state.settings);
+      predWrap.innerHTML = buildGrowthPredHtml(st, curG, pred, resNow);
     }
   }
 
@@ -5576,6 +5603,32 @@
         getActiveStation().growthPct = pv;
         persistState(state);
         updateLiveMetricsWithoutBlur();
+        return;
+      }
+      var recalcBtn = e.target.closest('[data-gs-recalc]');
+      if (recalcBtn) {
+        var stR = getActiveStation();
+        var generated = buildAutoFillFirmOrders(stR, state.stockDateIdx, state.settings);
+        var genActiveTotal = 0;
+        Object.keys(generated).forEach(function(pid) {
+          var dm = generated[pid];
+          for (var d = state.stockDateIdx; d <= 10; d++) genActiveTotal += (dm[d] || 0);
+        });
+        if (genActiveTotal <= 0) {
+          showToast('ไม่มีหลุมที่ต้องรับน้ำมันเพิ่มเติมในช่วงวันที่เลือก');
+          return;
+        }
+        stR.firmOrders = generated;
+        stR.orderMode = 'strict';
+        persistState(state);
+        renderKpis();
+        renderMainWorkspace();
+        updateDepotButtonLabel();
+        if (document.getElementById('dispatchOverlay').classList.contains('open')) {
+          renderDispatchDrawer();
+        }
+        var dpR = getDepotById(stR.depotId);
+        showToast('คำนวณคิวรถใหม่ตาม +' + fmtDec(getStationGrowthPct(stR, state.settings)) + '% (ปัดเต็ม 1,000 ล.' + (dpR ? ' · หลบวันปิด ' + dpR.name : '') + ') แล้ว');
         return;
       }
       var applyBtn = e.target.closest('[data-gs-apply]');
