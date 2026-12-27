@@ -2140,6 +2140,10 @@
     return 'O';
   }
 
+  function fmtDepotHours(h) {
+    return (!h || h === '—') ? '—' : (h + ' น.');
+  }
+
   /* =========================================================
      3-TIER STORAGE + INDEXEDDB PARALLEL BACKUP
      ========================================================= */
@@ -2452,18 +2456,21 @@
     var arr = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     var map = st && st.firmOrders && st.firmOrders[pid];
     if (!map) return arr;
-    for (var t = dateIdx; t <= 10; t++) {
+    var startT = (dateIdx === undefined || dateIdx === null) ? 0 : dateIdx;
+    for (var t = startT; t <= 10; t++) {
       var v = Math.max(0, Math.round(Number(map[t]) || 0));
       arr[t] = v;
     }
     return arr;
   }
 
-  function calculateProduct(data, meta, dateIdx, settings, firmByDay, isStrict) {
+  function calculateProduct(data, meta, dateIdx, settings, allFirmByDay, isStrict) {
     var daily = Math.max(0, Number(data.avgDaily) || 0);
     var cap = Math.max(0, Number(data.capacity) || 0);
     var stockStart = Math.max(0, Number(data.stock) || 0);
-    var fArr = firmByDay || [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    var allF = allFirmByDay || [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    var fArr = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (var fi = dateIdx; fi <= 10; fi++) fArr[fi] = allF[fi] || 0;
 
     var firmPre29 = 0;
     if (dateIdx <= 2) {
@@ -2482,7 +2489,10 @@
     var firm5 = fArr[10];
     var firmTotal = firmPre29 + firm29 + firm30_31 + firm1_3 + firm4 + firm5;
 
-    if ((daily <= 0 || cap <= 0) && firmTotal <= 0) {
+    var anyAllFirm = false;
+    for (var af = 0; af <= 10; af++) { if (allF[af] > 0) { anyAllFirm = true; break; } }
+
+    if ((daily <= 0 || cap <= 0) && !anyAllFirm) {
       return {
         orderPre29: 0, order29: 0, order30_31: 0, order1_3: 0, order4: 0, order5: 0,
         firmPre29: 0, firm29: 0, firm30_31: 0, firm1_3: 0, firm4: 0, firm5: 0, firmTotal: 0,
@@ -2493,7 +2503,7 @@
         promoDaily: 0, full5DayPromo: 0, fullP1Est: 0, fullP2Est: 0,
         pullForward30_31: 0, pullForward1_3: 0,
         morningSpace5: Math.max(0, Math.round(cap - stockStart)), warnUllage5: false, exceedCap5: false,
-        firmByDay: fArr
+        firmByDay: fArr, allFirmByDay: allF
       };
     }
 
@@ -2502,87 +2512,113 @@
     var promoDaily = (daily > 0) ? (meta.promoEligible ? Math.round(daily * (1 + settings.growthPct / 100)) : daily) : 0;
     var canAutoTopUp = !isStrict && daily > 0 && cap > 0;
 
-    // 26-28 Dec: Lean pre-promo drain to safetyStock
     var orderPre29 = 0, resPre29 = 0, stockEnd28 = stockStart;
-    if (dateIdx <= 2) {
-      var demandPre = daily * (3 - dateIdx);
-      resPre29 = canAutoTopUp ? Math.max(0, Math.round(safetyStock + demandPre - stockStart - firmPre29)) : 0;
-      orderPre29 = firmPre29 + resPre29;
-      stockEnd28 = stockStart + orderPre29 - demandPre;
-    }
-
-    // 29 Dec: Period 1 begins 00:01 (0.80 B/L depot discount active)
     var order29 = 0, res29 = 0, stockEnd29 = stockStart;
-    if (dateIdx <= 3) {
-      var stockIn29 = (dateIdx === 3 ? stockStart : Math.max(0, stockEnd28));
-      res29 = canAutoTopUp ? Math.max(0, Math.round(safetyStock + daily - stockIn29 - firm29)) : 0;
-      order29 = firm29 + res29;
-      stockEnd29 = stockIn29 + order29 - daily;
-    }
-
-    // 30-31 Dec: Period 1 (Cap 60%)
     var order30_31 = 0, res30_31 = 0, stockEnd31 = stockStart;
-    if (dateIdx <= 5) {
-      var days30_31 = 6 - Math.max(dateIdx, 4);
-      var stockIn30 = (dateIdx >= 4 ? stockStart : Math.max(0, stockEnd29));
-      var demand30_31 = promoDaily * days30_31;
-      res30_31 = canAutoTopUp ? Math.max(0, Math.round(safetyStock + demand30_31 - stockIn30 - firm30_31)) : 0;
-      order30_31 = firm30_31 + res30_31;
-      stockEnd31 = stockIn30 + order30_31 - demand30_31;
-    }
-
-    // 1-3 Jan: Period 2 (Cap 40%)
     var order1_3 = 0, res1_3 = 0, stockEnd3 = stockStart;
-    if (dateIdx <= 8) {
-      var days1_3 = 9 - Math.max(dateIdx, 6);
-      var stockIn1 = (dateIdx >= 6 ? stockStart : Math.max(0, stockEnd31));
-      var demand1_3 = promoDaily * days1_3;
-      res1_3 = canAutoTopUp ? Math.max(0, Math.round(safetyStock + demand1_3 - stockIn1 - firm1_3)) : 0;
-      order1_3 = firm1_3 + res1_3;
-      stockEnd3 = stockIn1 + order1_3 - demand1_3;
-    }
-
-    // 4 Jan: Normal post-promo day
     var order4 = 0, res4 = 0, stockEnd4 = stockStart;
-    if (dateIdx <= 9) {
-      var stockIn4 = (dateIdx === 9 ? stockStart : Math.max(0, stockEnd3));
-      res4 = canAutoTopUp ? Math.max(0, Math.round(safetyStock + daily - stockIn4 - firm4)) : 0;
-      order4 = firm4 + res4;
-      stockEnd4 = stockIn4 + order4 - daily;
+    var order5 = 0, res5 = 0, stockEnd5 = stockStart;
+    var stockIn5 = stockStart;
+
+    if (isStrict) {
+      // Single-Source-of-Truth day-by-day mass balance for STRICT simulation
+      orderPre29 = firmPre29;
+      order29 = firm29;
+      order30_31 = firm30_31;
+      order1_3 = firm1_3;
+      order4 = firm4;
+      order5 = firm5;
+      var curS = stockStart;
+      for (var td = dateIdx; td <= 10; td++) {
+        if (td === 10) stockIn5 = curS;
+        var demD = (td >= 4 && td <= 8) ? promoDaily : daily;
+        var endD = curS + (fArr[td] || 0) - demD;
+        if (td === 2) stockEnd28 = endD;
+        else if (td === 3) stockEnd29 = endD;
+        else if (td === 5) stockEnd31 = endD;
+        else if (td === 8) stockEnd3 = endD;
+        else if (td === 9) stockEnd4 = endD;
+        else if (td === 10) stockEnd5 = endD;
+        curS = Math.max(0, endD);
+      }
+    } else {
+      // AUTO mode: period-level balance with flexible top-up to safetyStock
+      if (dateIdx <= 2) {
+        var demandPre = daily * (3 - dateIdx);
+        resPre29 = canAutoTopUp ? Math.max(0, Math.round(safetyStock + demandPre - stockStart - firmPre29)) : 0;
+        orderPre29 = firmPre29 + resPre29;
+        stockEnd28 = stockStart + orderPre29 - demandPre;
+      }
+
+      if (dateIdx <= 3) {
+        var stockIn29 = (dateIdx === 3 ? stockStart : Math.max(0, stockEnd28));
+        res29 = canAutoTopUp ? Math.max(0, Math.round(safetyStock + daily - stockIn29 - firm29)) : 0;
+        order29 = firm29 + res29;
+        stockEnd29 = stockIn29 + order29 - daily;
+      }
+
+      if (dateIdx <= 5) {
+        var days30_31 = 6 - Math.max(dateIdx, 4);
+        var stockIn30 = (dateIdx >= 4 ? stockStart : Math.max(0, stockEnd29));
+        var demand30_31 = promoDaily * days30_31;
+        res30_31 = canAutoTopUp ? Math.max(0, Math.round(safetyStock + demand30_31 - stockIn30 - firm30_31)) : 0;
+        order30_31 = firm30_31 + res30_31;
+        stockEnd31 = stockIn30 + order30_31 - demand30_31;
+      }
+
+      if (dateIdx <= 8) {
+        var days1_3 = 9 - Math.max(dateIdx, 6);
+        var stockIn1 = (dateIdx >= 6 ? stockStart : Math.max(0, stockEnd31));
+        var demand1_3 = promoDaily * days1_3;
+        res1_3 = canAutoTopUp ? Math.max(0, Math.round(safetyStock + demand1_3 - stockIn1 - firm1_3)) : 0;
+        order1_3 = firm1_3 + res1_3;
+        stockEnd3 = stockIn1 + order1_3 - demand1_3;
+      }
+
+      if (dateIdx <= 9) {
+        var stockIn4 = (dateIdx === 9 ? stockStart : Math.max(0, stockEnd3));
+        res4 = canAutoTopUp ? Math.max(0, Math.round(safetyStock + daily - stockIn4 - firm4)) : 0;
+        order4 = firm4 + res4;
+        stockEnd4 = stockIn4 + order4 - daily;
+      }
+
+      stockIn5 = (dateIdx === 10 ? stockStart : Math.max(0, stockEnd4));
+      res5 = canAutoTopUp ? Math.max(0, Math.round(safetyStock + daily - stockIn5 - firm5)) : 0;
+      order5 = firm5 + res5;
+      stockEnd5 = stockIn5 + order5 - daily;
     }
 
-    // 5 Jan: Normal post-promo lean replenishment
-    var stockIn5 = (dateIdx === 10 ? stockStart : Math.max(0, stockEnd4));
-    var res5 = canAutoTopUp ? Math.max(0, Math.round(safetyStock + daily - stockIn5 - firm5)) : 0;
-    var order5 = firm5 + res5;
-    var stockEnd5 = stockIn5 + order5 - daily;
     var morningSpace5 = Math.max(0, Math.round(cap - stockIn5));
     var warnUllage5 = (order5 > 0 && cap > 0 && order5 > morningSpace5);
     var exceedCap5 = (order5 > 0 && cap > 0 && order5 > cap);
 
-    // Continuous full-period estimates across all stockDateIdx (0..10)
+    // Continuous full-period estimates across stockDateIdx (0..10) preserving past recorded firmOrders!
+    var pastP1Firm = 0;
+    for (var pp1 = 3; pp1 <= Math.min(5, dateIdx - 1); pp1++) pastP1Firm += (allF[pp1] || 0);
     var fullP1Est;
     if (dateIdx <= 3) {
       fullP1Est = order29 + order30_31;
     } else if (dateIdx === 4) {
-      fullP1Est = daily + order30_31;
+      fullP1Est = (pastP1Firm > 0 ? pastP1Firm : daily) + order30_31;
     } else if (dateIdx === 5) {
-      fullP1Est = daily + promoDaily + order30_31;
+      fullP1Est = (pastP1Firm > 0 ? pastP1Firm : (daily + promoDaily)) + order30_31;
     } else if (dateIdx === 6) {
-      fullP1Est = daily + promoDaily * 2 + Math.max(0, Math.round(stockStart - safetyStock));
+      fullP1Est = (pastP1Firm > 0 ? pastP1Firm : (daily + promoDaily * 2 + Math.max(0, Math.round(stockStart - safetyStock))));
     } else {
-      fullP1Est = daily + promoDaily * 2;
+      fullP1Est = (pastP1Firm > 0 ? pastP1Firm : (daily + promoDaily * 2));
     }
 
+    var pastP2Firm = 0;
+    for (var pp2 = 6; pp2 <= Math.min(8, dateIdx - 1); pp2++) pastP2Firm += (allF[pp2] || 0);
     var fullP2Est;
     if (dateIdx <= 6) {
       fullP2Est = order1_3;
     } else if (dateIdx === 7) {
-      fullP2Est = promoDaily + order1_3;
+      fullP2Est = (pastP2Firm > 0 ? pastP2Firm : promoDaily) + order1_3;
     } else if (dateIdx === 8) {
-      fullP2Est = promoDaily * 2 + order1_3;
+      fullP2Est = (pastP2Firm > 0 ? pastP2Firm : (promoDaily * 2)) + order1_3;
     } else {
-      fullP2Est = promoDaily * 3;
+      fullP2Est = (pastP2Firm > 0 ? pastP2Firm : (promoDaily * 3));
     }
 
     return {
@@ -2599,7 +2635,7 @@
       fullP1Est: fullP1Est, fullP2Est: fullP2Est,
       pullForward30_31: 0, pullForward1_3: 0,
       morningSpace5: morningSpace5, warnUllage5: warnUllage5, exceedCap5: exceedCap5,
-      firmByDay: fArr
+      firmByDay: fArr, allFirmByDay: allF
     };
   }
 
@@ -2680,8 +2716,8 @@
       var data = st.products[meta.id];
       if (!data || !data.enabled) return;
       if (!meta.promoEligible) hasPremium = true;
-      var fArr = ignoreFirm ? [0,0,0,0,0,0,0,0,0,0,0] : getProductFirmArray(st, meta.id, dateIdx);
-      var calc = calculateProduct(data, meta, dateIdx, settings, fArr, isStrict);
+      var allF = ignoreFirm ? [0,0,0,0,0,0,0,0,0,0,0] : getProductFirmArray(st, meta.id, 0);
+      var calc = calculateProduct(data, meta, dateIdx, settings, allF, isStrict);
       rows.push({ meta: meta, data: data, calc: calc });
     });
 
@@ -2923,12 +2959,25 @@
     };
   }
 
-  /* Smart Depot-Aware 1,000-L Auto-Fill Engine */
+  /* Smart Depot-Aware 1,000-L Auto-Fill Engine (Preserves past actuals, avoids closed days & phantom stockout rebound) */
   function buildAutoFillFirmOrders(st, dateIdx, settings) {
     var optRes = calculateStation(st, dateIdx, settings, true);
     var dp = getDepotById(st.depotId);
     var isOpen = function(dayIdx) { return getDepotStatusForDay(dp, dayIdx) !== 'X'; };
     var firm = {};
+
+    // Preserve any recorded firm orders from past days (t < dateIdx)
+    PRODUCT_CATALOG.forEach(function(meta) {
+      var existing = st.firmOrders && st.firmOrders[meta.id];
+      if (!existing) return;
+      for (var pt = 0; pt < dateIdx; pt++) {
+        var pv = Math.max(0, Math.round(Number(existing[pt]) || 0));
+        if (pv > 0) {
+          if (!firm[meta.id]) firm[meta.id] = {};
+          firm[meta.id][pt] = pv;
+        }
+      }
+    });
 
     optRes.rows.forEach(function(item) {
       var pid = item.meta.id;
@@ -2939,11 +2988,11 @@
       for (var d = 0; d <= 10; d++) dem[d] = (d >= 4 && d <= 8) ? c.promoDaily : c.daily;
       var periodTargets = { 2: c.stockEnd28, 3: c.stockEnd29, 5: c.stockEnd31, 8: c.stockEnd3, 9: c.stockEnd4, 10: c.stockEnd5 };
       var curS = Math.max(0, Number(item.data.stock) || 0);
-      var dayMap = {};
+      var dayMap = firm[pid] || {};
 
       for (var t = dateIdx; t <= 10; t++) {
         if (!isOpen(t)) {
-          curS = curS - dem[t];
+          curS = Math.max(0, curS - dem[t]);
           continue;
         }
         var closedAhead = 0;
@@ -2967,13 +3016,20 @@
         var need = Math.max(0, tgt + cumDem - curS);
         var nearK = Math.round(need / 1000) * 1000;
         var upK = Math.ceil(need / 1000) * 1000;
+        var morningFitK = Math.max(0, Math.floor((c.cap - curS) / 1000) * 1000);
         var maxFitK = Math.max(0, Math.floor((c.cap + dem[t] - curS) / 1000) * 1000);
+        // Prefer single-drop morning fit on normal days; allow split-drop ceiling when stocking up ahead of closed days or preventing stockout
+        var softLimitK = (closedAhead > 0 || (curS + morningFitK - dem[t] < 0)) ? maxFitK : morningFitK;
+
         var drop = nearK;
         if (curS + drop - cumDem < 0 && upK <= maxFitK) drop = upK;
+        if (drop > softLimitK) {
+          drop = (curS + softLimitK - cumDem < 0 && upK <= maxFitK) ? upK : softLimitK;
+        }
         if (drop > maxFitK) drop = maxFitK;
 
         if (drop > 0) dayMap[t] = drop;
-        curS = curS + drop - dem[t];
+        curS = Math.max(0, curS + drop - dem[t]);
       }
       if (Object.keys(dayMap).length > 0) firm[pid] = dayMap;
     });
@@ -2985,8 +3041,9 @@
       var ends = {};
       for (var d = dateIdx; d <= 10; d++) {
         var dm = (d >= 4 && d <= 8) ? it.calc.promoDaily : it.calc.daily;
-        s = s + (dMap && dMap[d] ? dMap[d] : 0) - dm;
-        ends[d] = s;
+        var endV = s + (dMap && dMap[d] ? dMap[d] : 0) - dm;
+        ends[d] = endV;
+        s = Math.max(0, endV);
       }
       return ends;
     };
@@ -3000,14 +3057,16 @@
       var tot = 0;
       regItems.forEach(function(it) {
         var dm = firm[it.meta.id] || {};
+        var pastP1 = 0;
+        for (var p = 3; p <= Math.min(5, dateIdx - 1); p++) pastP1 += (dm[p] || 0);
         if (dateIdx <= 3) {
           tot += (dm[3] || 0) + (dm[4] || 0) + (dm[5] || 0);
         } else if (dateIdx === 4) {
-          tot += it.calc.daily + (dm[4] || 0) + (dm[5] || 0);
+          tot += (pastP1 > 0 ? pastP1 : it.calc.daily) + (dm[4] || 0) + (dm[5] || 0);
         } else if (dateIdx === 5) {
-          tot += it.calc.daily + it.calc.promoDaily + (dm[5] || 0);
+          tot += (pastP1 > 0 ? pastP1 : (it.calc.daily + it.calc.promoDaily)) + (dm[5] || 0);
         } else {
-          tot += it.calc.fullP1Est;
+          tot += (pastP1 > 0 ? pastP1 : it.calc.fullP1Est);
         }
       });
       return tot;
@@ -3016,14 +3075,16 @@
       var tot = 0;
       regItems.forEach(function(it) {
         var dm = firm[it.meta.id] || {};
+        var pastP2 = 0;
+        for (var p = 6; p <= Math.min(8, dateIdx - 1); p++) pastP2 += (dm[p] || 0);
         if (dateIdx <= 6) {
           tot += (dm[6] || 0) + (dm[7] || 0) + (dm[8] || 0);
         } else if (dateIdx === 7) {
-          tot += it.calc.promoDaily + (dm[7] || 0) + (dm[8] || 0);
+          tot += (pastP2 > 0 ? pastP2 : it.calc.promoDaily) + (dm[7] || 0) + (dm[8] || 0);
         } else if (dateIdx === 8) {
-          tot += it.calc.promoDaily * 2 + (dm[8] || 0);
+          tot += (pastP2 > 0 ? pastP2 : (it.calc.promoDaily * 2)) + (dm[8] || 0);
         } else {
-          tot += it.calc.fullP2Est;
+          tot += (pastP2 > 0 ? pastP2 : it.calc.fullP2Est);
         }
       });
       return tot;
@@ -3044,7 +3105,7 @@
         for (var k = targetDay; k < srcDay; k++) {
           if (ends[k] > peak) peak = ends[k];
         }
-        var room = it.calc.maxTankTarget - peak;
+        var room = Math.min(it.calc.maxTankTarget, it.calc.cap) - peak;
         if (room >= 1000 && room > bestRoom) {
           bestRoom = room; bestIt = it; bestSrc = srcDay;
         }
@@ -3096,6 +3157,8 @@
       pre29: 0, d29: 0, d30_31: 0, p2: 0, d4: 0, d5: 0,
       eligSales: 0, posDiscount: 0, cappedDepotVol: 0, depotDiscount: 0,
       grossDiff: 0, grossClawbackNeg: 0, exVat: 0, wht: 0, netRefund: 0,
+      totFirm: { pre29: 0, d29: 0, d30_31: 0, p2: 0, d4: 0, d5: 0, total: 0 },
+      closedWarnStations: [],
       hasPremium: false, ullageWarnList: [],
       snap: { stockStart: 0, stockEnd28: 0, stockEnd29: 0, stockEnd31: 0, stockEnd3: 0, stockEnd4: 0, stockEnd5: 0 }
     };
@@ -3105,6 +3168,16 @@
       if (r.ullageWarnList.length > 0) {
         agg.ullageWarnList.push(st.name + ' (' + r.ullageWarnList.join(', ') + ')');
       }
+      if (r.dispatchAlerts.closedDays.length > 0) {
+        agg.closedWarnStations.push(st.name + ' (' + r.dispatchAlerts.closedDays.join(', ') + ')');
+      }
+      agg.totFirm.pre29 += r.totFirm.pre29;
+      agg.totFirm.d29 += r.totFirm.d29;
+      agg.totFirm.d30_31 += r.totFirm.d30_31;
+      agg.totFirm.p2 += r.totFirm.p2;
+      agg.totFirm.d4 += r.totFirm.d4;
+      agg.totFirm.d5 += r.totFirm.d5;
+      agg.totFirm.total += r.totFirm.total;
       agg.sumPos += st.basePos5Day;
       agg.sumCap1 += st.capP1;
       agg.sumCap2 += st.capP2;
@@ -3334,8 +3407,11 @@
 
       state.stations.forEach(function(st) {
         var r = calculateStation(st, idx, s);
+        var grpWarn = r.dispatchAlerts.closedDays.length > 0
+          ? ' <span class="ullage-warn" title="' + escHtml('มีแผนรับน้ำมันชนวันปิดคลัง: ' + r.dispatchAlerts.closedDays.join(', ')) + '">⚠</span>'
+          : '';
         tRows += '<tr>' +
-          '<td><strong>' + escHtml(st.name) + '</strong></td>' +
+          '<td><strong>' + escHtml(st.name) + '</strong>' + grpWarn + '</td>' +
           '<td>' + fmtInt(st.capP1) + '</td>' +
           '<td>' + fmtInt(st.capP2) + '</td>' +
           '<td>' + fmtCell(r.totAll.pre29, idx > 2) + '</td>' +
@@ -3348,7 +3424,7 @@
         '</tr>';
 
         mCards += '<div class="m-card">' +
-          '<div class="m-card-head"><strong>' + escHtml(st.name) + '</strong><span class="' + (r.netRefund >= 0 ? 'val-emerald' : 'val-amber') + '">' + (r.netRefund >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(r.netRefund)) + '</span></div>' +
+          '<div class="m-card-head"><span><strong>' + escHtml(st.name) + '</strong>' + grpWarn + '</span><span class="' + (r.netRefund >= 0 ? 'val-emerald' : 'val-amber') + '">' + (r.netRefund >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(r.netRefund)) + '</span></div>' +
           '<div class="m-orders">' +
             '<div class="m-ord-item"><div class="m-ord-lbl">ก่อน 29</div><div class="m-ord-val">' + fmtCell(r.totAll.pre29, idx > 2) + '</div></div>' +
             '<div class="m-ord-item"><div class="m-ord-lbl">29 ธ.ค.</div><div class="m-ord-val">' + fmtCell(r.totAll.d29, idx > 3) + '</div></div>' +
@@ -3570,6 +3646,7 @@
     }
 
     renderDetailsTable();
+    updateDepotButtonLabel();
   }
 
   function updateDepotButtonLabel() {
@@ -3586,15 +3663,15 @@
     var dsLbl = document.getElementById('btnDispatchLabel');
     if (dsLbl) {
       if (state.activeView === 'GROUP') {
-        dsLbl.textContent = 'แผนสั่งลงรถ';
+        var gTot = 0;
+        state.stations.forEach(function(stG) {
+          gTot += calculateStation(stG, state.stockDateIdx, state.settings).totFirm.total;
+        });
+        dsLbl.textContent = gTot > 0 ? ('แผนสั่งลงรถ (' + fmtInt(gTot) + ' ล.)') : 'แผนสั่งลงรถ';
       } else {
         var st2 = getActiveStation();
         var r2 = calculateStation(st2, state.stockDateIdx, state.settings);
-        if (r2.totFirm.total > 0) {
-          dsLbl.textContent = 'แผนสั่งลงรถ (' + fmtInt(r2.totFirm.total) + ' ล.)';
-        } else {
-          dsLbl.textContent = 'แผนสั่งลงรถ';
-        }
+        dsLbl.textContent = r2.totFirm.total > 0 ? ('แผนสั่งลงรถ (' + fmtInt(r2.totFirm.total) + ' ล.)') : 'แผนสั่งลงรถ';
       }
     }
   }
@@ -3617,7 +3694,7 @@
     var isGroup = state.activeView === 'GROUP';
     var titleStr, pre29, d29, d30_31, p2, d4, d5, p1Reg, p2Reg, cap1, cap2;
     var netSettle, eligVol, posDisc, capVol, depotDisc, diff, grossClawbackNeg, exVat, wht;
-    var hasPrem, ullageWarnList, snap;
+    var hasPrem, ullageWarnList, snap, firmObj, isStrictMode, closedNote;
 
     if (isGroup) {
       var g = calculateGroupSummary(idx, s);
@@ -3627,11 +3704,14 @@
       p1Reg = g.sumP1; p2Reg = g.sumP2; cap1 = g.sumCap1; cap2 = g.sumCap2;
       eligVol = g.eligSales; posDisc = g.posDiscount; capVol = g.cappedDepotVol; depotDisc = g.depotDiscount;
       diff = g.grossDiff; grossClawbackNeg = g.grossClawbackNeg; exVat = g.exVat; wht = g.wht; netSettle = g.netRefund;
-      snap = g.snap;
+      snap = g.snap; firmObj = g.totFirm; isStrictMode = false;
+      closedNote = g.closedWarnStations.length > 0 ? ('คำเตือนคลังปิด: ' + g.closedWarnStations.join(', ')) : '';
     } else {
       var st = getActiveStation();
       var r = calculateStation(st, idx, s);
-      titleStr = st.name + ' · สต็อกเช้า ' + DATES[idx].label;
+      var dp = getDepotById(st.depotId);
+      isStrictMode = r.isStrict;
+      titleStr = st.name + ' · สต็อกเช้า ' + DATES[idx].label + (dp ? (' · ' + dp.name) : '') + (isStrictMode ? ' · โหมดจำลองยอดสั่งจริง' : '');
       hasPrem = r.hasPremium; ullageWarnList = r.ullageWarnList;
       pre29 = r.totAll.pre29; d29 = r.totAll.d29; d30_31 = r.totAll.d30_31;
       p2 = r.totAll.p2; d4 = r.totAll.d4; d5 = r.totAll.d5;
@@ -3640,7 +3720,8 @@
       eligVol = r.eligSales; posDisc = r.posDiscount;
       capVol = r.cappedDepotVol; depotDisc = r.depotDiscount;
       diff = r.grossDiff; grossClawbackNeg = r.grossClawbackNeg; exVat = r.exVat; wht = r.wht; netSettle = r.netRefund;
-      snap = r.snap;
+      snap = r.snap; firmObj = r.totFirm;
+      closedNote = r.dispatchAlerts.closedDays.length > 0 ? ('คำเตือนคลังปิด (' + (dp ? dp.name : 'คลังหลัก') + '): มีแผนรับน้ำมันวันที่ ' + r.dispatchAlerts.closedDays.join(', ')) : '';
     }
 
     document.getElementById('tlSubtitle').textContent = titleStr;
@@ -3657,6 +3738,11 @@
     var fmtVal = function(v, isPast, cls) {
       if (isPast || v <= 0) return '<div class="tl-val muted">—</div>';
       return '<div class="tl-val' + (cls ? ' ' + cls : '') + '">' + fmtInt(v) + ' ล.</div>';
+    };
+    var firmLine = function(totalV, firmV) {
+      if (isStrictMode) return '\n• โหมดจำลองยอดสั่งจริง (Strict): รับจริง ' + fmtInt(firmV) + ' ล.';
+      if (firmV > 0) return '\n• รับจริง (Firm): ' + fmtInt(firmV) + ' ล. + แนะนำเพิ่ม: ' + fmtInt(Math.max(0, totalV - firmV)) + ' ล.';
+      return '';
     };
 
     var overP1 = p1Reg > cap1 ? (p1Reg - cap1) : 0;
@@ -3697,14 +3783,25 @@
     }
     settleFormula += '\n• ยอดเคลียร์สุทธิ' + (isGroup ? ' (รวมรายสถานี)' : '') + ' = ' + (netSettle >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(netSettle));
 
+    var p1Note = overP1 > 0
+      ? 'คำเตือน: ยอดสั่งซื้อเกรดมาตรฐานช่วง 1 เกินโควตา ' + fmtInt(overP1) + ' ลิตร ส่วนเกินไม่ได้รับส่วนลด 0.80 บ./ล. (เสียโอกาส ฿' + fmtInt(Math.round(overP1 * 0.8)) + ')'
+      : (closedNote || premNote);
+    var p2Note = overP2 > 0
+      ? 'คำเตือน: ยอดสั่งซื้อเกรดมาตรฐานช่วง 2 เกินโควตา ' + fmtInt(overP2) + ' ลิตร ส่วนเกินไม่ได้รับส่วนลด 0.80 บ./ล. (เสียโอกาส ฿' + fmtInt(Math.round(overP2 * 0.8)) + ')'
+      : (closedNote || premNote);
+
     var html =
       buildStage({
         dot: dotCls(0, 2), isPast: idx > 2, status: statusText(0, 2),
         title: '26–28 ธ.ค. 69 · ลดสต็อกก่อนโปรฯ (Lean Pre-Promo)',
         takeaway: 'ระบายน้ำมันที่ยังไม่ได้ส่วนลดหน้าคลังให้เหลือจุดปลอดภัยก่อนวันที่ 29',
         valHtml: fmtVal(pre29, idx > 2),
-        rationale: 'ก่อนวันที่ 29 ธ.ค. ยังไม่ได้รับส่วนลดหน้าคลัง 0.80 บ./ลิตร จึงควรระบายสต็อกลงมาอยู่ที่จุดปลอดภัย (Safety Stock) เพื่อเปิดพื้นที่หลุมให้ซื้อในช่วง 29 ธ.ค.–3 ม.ค. ได้เต็มโควตาและรับกระแสเงินสดส่วนลดหน้าคลังทันที',
-        formula: 'SafetyStock = min(round(Daily × ' + s.safetyDays + ' วัน), MaxTank)\nOrder_Pre29 = max(0, SafetyStock + Demand_Pre29 − Stock_Start)\n• สต็อกเริ่มต้น: ' + fmtInt(snap.stockStart) + ' ล. | คาดการณ์สิ้น 28 ธ.ค.: ' + fmtInt(snap.stockEnd28) + ' ล.',
+        rationale: isStrictMode
+          ? 'โหมดจำลองยอดสั่งจริง: คำนวณสต็อกสิ้น 28 ธ.ค. จากยอดรับจริงรายวันที่คุณกำหนดไว้ในแผนสั่งลงรถโดยไม่เติมส่วนขาดอัตโนมัติ'
+          : 'ก่อนวันที่ 29 ธ.ค. ยังไม่ได้รับส่วนลดหน้าคลัง 0.80 บ./ลิตร จึงควรระบายสต็อกลงมาอยู่ที่จุดปลอดภัย (Safety Stock) เพื่อเปิดพื้นที่หลุมให้ซื้อในช่วง 29 ธ.ค.–3 ม.ค. ได้เต็มโควตาและรับกระแสเงินสดส่วนลดหน้าคลังทันที',
+        formula: (isStrictMode ? 'Order_Pre29 = Σ FirmOrders(ก่อน 29 ธ.ค.)' : 'SafetyStock = min(round(Daily × ' + s.safetyDays + ' วัน), MaxTank)\nOrder_Pre29 = Firm + max(0, SafetyStock + Demand_Pre29 − Stock_Start − Firm)') +
+          firmLine(pre29, firmObj.pre29) +
+          '\n• สต็อกเริ่มต้น: ' + fmtInt(snap.stockStart) + ' ล. | คาดการณ์สิ้น 28 ธ.ค.: ' + fmtInt(snap.stockEnd28) + ' ล.',
         note: 'หลุมที่ยอดขายเฉลี่ย/วัน = 0 หรือความจุหลุม = 0 จะไม่ถูกสั่งซื้ออัตโนมัติ (แสดงเป็น —)'
       }) +
       buildStage({
@@ -3713,48 +3810,66 @@
         takeaway: 'เริ่มสิทธิ์หน้าคลัง 00.01 น. ต้นทุนเท่าวันที่ 30–31 ธ.ค. (ไม่มีราคาป้ายลง)',
         valHtml: fmtVal(d29, idx > 3),
         rationale: 'ส่วนลดหน้าคลัง 0.80 บ./ลิตร สำหรับเกรดมาตรฐานเริ่มมีผลตั้งแต่ 00.01 น. วันที่ 29 ธ.ค. 69 โดยไม่มีการปรับราคาเนื้อน้ำมันในวันที่ 30 ธ.ค. จึงสามารถลงเติมรองรับการขายและเตรียมหลุมรับช่วงโปรฯ ได้ทันที',
-        formula: 'Order_29 = max(0, SafetyStock + Daily − StockEnd_28)\n• คาดการณ์สต็อกสิ้น 29 ธ.ค.: ' + fmtInt(snap.stockEnd29) + ' ล.',
+        formula: (isStrictMode ? 'Order_29 = FirmOrder(29 ธ.ค.)' : 'Order_29 = Firm + max(0, SafetyStock + Daily − StockEnd_28 − Firm)') +
+          firmLine(d29, firmObj.d29) +
+          '\n• คาดการณ์สต็อกสิ้น 29 ธ.ค.: ' + fmtInt(snap.stockEnd29) + ' ล.',
         note: 'ยอดซื้อวันที่ 29 ธ.ค. นับรวมอยู่ในโควตาช่วงที่ 1 (29–31 ธ.ค. 60%) ร่วมกับวันที่ 30–31 ธ.ค.'
       }) +
       buildStage({
         dot: dotCls(4, 5), isPast: idx > 5, status: statusText(4, 5),
         title: '30–31 ธ.ค. 69 · ลงก้อนหลักช่วงโปรฯ (Cap 60%)',
-        takeaway: 'รับส่วนลดหน้าคลัง 0.80 บ./ล. พร้อมดึงยอดเติมโควตา 60% ให้เต็มสิทธิ์',
+        takeaway: isStrictMode ? 'จำลองจากแผนสั่งลงรถจริงช่วง 30–31 ธ.ค. เทียบโควตา 60%' : 'รับส่วนลดหน้าคลัง 0.80 บ./ล. พร้อมดึงยอดเติมโควตา 60% ให้เต็มสิทธิ์',
         valHtml: fmtVal(d30_31, idx > 5),
         capTag: overP1 > 0 ? '<div class="tl-cap-tag"><span class="tl-cap-dot"></span>เกินโควตา ' + fmtInt(overP1) + ' ล.</div>' : '',
-        rationale: 'ช่วงโปรโมชัน POS ลด 1.00 บ./ลิตร (เติบโต +' + s.growthPct + '%) ระบบ Optimizer จะดึงยอดส่วนเกินช่วง 2 และยอดขายหลังโปรฯ (4–5 ม.ค.) มาเติมโควตาช่วง 1 ที่เหลืออยู่ ภายใต้เพดานหลุม ' + s.stockUpPct + '% และไม่เกินจุดคุ้มทุน POS เพื่อรับส่วนลดหน้าคลัง 0.80 บ./ลิตร ทันทีให้มากที่สุด',
-        formula: 'PromoDaily = round(Daily × (1 + ' + s.growthPct + '%))\nPullForward = ดึงส่วนเกินช่วง 2 และยอด 4–5 ม.ค. เข้าโควตาช่วง 1 ที่เหลือ (ไม่เกินเพดานหลุมและจุดคุ้มทุน POS)\nOrder_30_31 = max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_29) + PullForward\n• เทียบโควตาช่วง 1 (เกรดมาตรฐาน): ' + fmtInt(p1Reg) + ' / ' + fmtInt(cap1) + ' ล. (' + p1Pct + '%)',
-        note: overP1 > 0 ? 'คำเตือน: ยอดสั่งซื้อเกรดมาตรฐานช่วง 1 เกินโควตา ' + fmtInt(overP1) + ' ลิตร ส่วนเกินไม่ได้รับส่วนลด 0.80 บ./ล. (เสียโอกาส ฿' + fmtInt(Math.round(overP1 * 0.8)) + ')' : premNote,
-        noteWarn: overP1 > 0
+        rationale: isStrictMode
+          ? 'โหมดจำลองยอดสั่งจริง: ใช้ปริมาณรับน้ำมันรายวันจากแผนสั่งลงรถ 100% เพื่อตรวจสอบการเก็บโควตาช่วง 1 (60%) และฟิสิกส์หลุมน้ำมันจริง'
+          : 'ช่วงโปรโมชัน POS ลด 1.00 บ./ลิตร (เติบโต +' + s.growthPct + '%) ระบบ Optimizer จะดึงยอดส่วนเกินช่วง 2 และยอดขายหลังโปรฯ (4–5 ม.ค.) เฉพาะส่วนที่ยืดหยุ่นมาเติมโควตาช่วง 1 ภายใต้เพดานหลุม ' + s.stockUpPct + '% โดยไม่เขียนทับยอดสั่งจริง',
+        formula: (isStrictMode
+          ? 'PromoDaily = round(Daily × (1 + ' + s.growthPct + '%))\nOrder_30_31 = Σ FirmOrders(30–31 ธ.ค.)'
+          : 'PromoDaily = round(Daily × (1 + ' + s.growthPct + '%))\nOrder_30_31 = Firm + max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_29 − Firm) + PullForward') +
+          firmLine(d30_31, firmObj.d30_31) +
+          '\n• เทียบโควตาช่วง 1 (เกรดมาตรฐาน): ' + fmtInt(p1Reg) + ' / ' + fmtInt(cap1) + ' ล. (' + p1Pct + '%)',
+        note: p1Note,
+        noteWarn: overP1 > 0 || Boolean(closedNote)
       }) +
       buildStage({
         dot: dotCls(6, 8), isPast: idx > 8, status: statusText(6, 8),
         title: '1–3 ม.ค. 70 · เก็บโควตาช่วง 2 ให้เต็มสิทธิ์ (Cap 40%)',
-        takeaway: 'รับส่วนลดหน้าคลัง 0.80 บ./ล. เต็มโควตา 40% โดยไม่เกินจุดคุ้มทุน POS',
+        takeaway: isStrictMode ? 'จำลองจากแผนสั่งลงรถจริงช่วง 1–3 ม.ค. เทียบโควตา 40%' : 'รับส่วนลดหน้าคลัง 0.80 บ./ล. เต็มโควตา 40% โดยไม่เกินจุดคุ้มทุน POS',
         valHtml: fmtVal(p2, idx > 8),
         capTag: overP2 > 0 ? '<div class="tl-cap-tag"><span class="tl-cap-dot"></span>เกินโควตา ' + fmtInt(overP2) + ' ล.</div>' : '',
-        rationale: 'สั่งซื้อรองรับยอดขายช่วง 1–3 ม.ค. หากโควตาช่วง 2 ยังเหลือว่าง ระบบจะดึงยอดขายวันที่ 4–5 ม.ค. เข้ามาใช้สิทธิ์ 0.80 บ./ลิตร ให้คุ้มที่สุดโดยคุมไม่ให้ยอดส่วนลดหน้าคลังรวมเกินส่วนลด POS เพื่อไม่ให้ถูก OR หักคืนผ่านส่วนลดหน้าตั๋ว',
-        formula: 'Order_1_3 = max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_31) + PullForward_P2\n• เทียบโควตาช่วง 2 (เกรดมาตรฐาน): ' + fmtInt(p2Reg) + ' / ' + fmtInt(cap2) + ' ล. (' + p2Pct + '%)',
-        note: overP2 > 0 ? 'คำเตือน: ยอดสั่งซื้อเกรดมาตรฐานช่วง 2 เกินโควตา ' + fmtInt(overP2) + ' ลิตร ส่วนเกินไม่ได้รับส่วนลด 0.80 บ./ล. (เสียโอกาส ฿' + fmtInt(Math.round(overP2 * 0.8)) + ')' : premNote,
-        noteWarn: overP2 > 0
+        rationale: isStrictMode
+          ? 'โหมดจำลองยอดสั่งจริง: ใช้ปริมาณรับน้ำมันรายวันช่วง 1–3 ม.ค. จากแผนสั่งลงรถ 100% เพื่อเทียบกับเพดานโควตาช่วง 2 (40%)'
+          : 'สั่งซื้อรองรับยอดขายช่วง 1–3 ม.ค. หากโควตาช่วง 2 ยังเหลือว่าง ระบบจะดึงยอดขายวันที่ 4–5 ม.ค. เข้ามาใช้สิทธิ์ 0.80 บ./ลิตร ให้คุ้มที่สุดโดยคุมไม่ให้ยอดส่วนลดหน้าคลังรวมเกินส่วนลด POS เพื่อไม่ให้ถูก OR หักคืนผ่านส่วนลดหน้าตั๋ว',
+        formula: (isStrictMode
+          ? 'Order_1_3 = Σ FirmOrders(1–3 ม.ค.)'
+          : 'Order_1_3 = Firm + max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_31 − Firm) + PullForward_P2') +
+          firmLine(p2, firmObj.p2) +
+          '\n• เทียบโควตาช่วง 2 (เกรดมาตรฐาน): ' + fmtInt(p2Reg) + ' / ' + fmtInt(cap2) + ' ล. (' + p2Pct + '%)',
+        note: p2Note,
+        noteWarn: overP2 > 0 || Boolean(closedNote)
       }) +
       buildStage({
         dot: dotCls(9, 9), isPast: idx > 9, status: statusText(9, 9),
         title: '4 ม.ค. 70 · กลับสู่รอบสั่งซื้อปกติหลังจบโปรฯ',
-        takeaway: 'เติมแบบ Lean พอดีขายวันต่อวัน (ลดลงอัตโนมัติหากดึงไปใช้โควตาแล้ว)',
+        takeaway: isStrictMode ? 'ใช้ยอดรับจริงวันที่ 4 ม.ค. ตามแผนสั่งลงรถ' : 'เติมแบบ Lean พอดีขายวันต่อวัน (ลดลงอัตโนมัติหากดึงไปใช้โควตาแล้ว)',
         valHtml: fmtVal(d4, idx > 9),
         rationale: 'หลังจบโปรโมชันลด 1 บ./ลิตร ยอดขายกลับสู่ระดับปกติและไม่มีส่วนลดหน้าคลัง ระบบจึงสั่งเติมเฉพาะส่วนที่ขาดจากระดับ Safety Stock',
-        formula: 'Order_4 = max(0, SafetyStock + Daily − StockEnd_3Jan)\n• คาดการณ์สต็อกสิ้น 4 ม.ค.: ' + fmtInt(snap.stockEnd4) + ' ล.',
+        formula: (isStrictMode ? 'Order_4 = FirmOrder(4 ม.ค.)' : 'Order_4 = Firm + max(0, SafetyStock + Daily − StockEnd_3Jan − Firm)') +
+          firmLine(d4, firmObj.d4) +
+          '\n• คาดการณ์สต็อกสิ้น 4 ม.ค.: ' + fmtInt(snap.stockEnd4) + ' ล.',
         note: ''
       }) +
       buildStage({
         dot: dotCls(10, 10), isPast: false, status: statusText(10, 10),
         title: '5 ม.ค. 70 · สั่งเติมปกติ (Lean Replenishment)',
-        takeaway: 'เติมพอดีขายวันต่อวันตามรอบปกติ เพื่อรักษากระแสเงินสด',
+        takeaway: isStrictMode ? 'ใช้ยอดรับจริงวันที่ 5 ม.ค. ตามแผนสั่งลงรถ' : 'เติมพอดีขายวันต่อวันตามรอบปกติ เพื่อรักษากระแสเงินสด',
         valHtml: fmtVal(d5, false),
         capTag: ullageWarnList.length > 0 ? '<div class="tl-cap-tag"><span class="tl-cap-dot"></span>ระวังลงรอบเช้า</div>' : '',
         rationale: 'เนื่องจากไม่มีการปรับราคาเนื้อน้ำมันในวันที่ 6 ม.ค. ระบบจึงไม่สั่งตุนเกินจำเป็น แต่สั่งเติมตามรอบขายปกติเพื่อรักษาระดับ Safety Stock อย่างเหมาะสม',
-        formula: 'Order_5 = max(0, SafetyStock + Daily − StockEnd_4Jan)\n• คาดการณ์สต็อกสิ้น 5 ม.ค.: ' + fmtInt(snap.stockEnd5) + ' ล.',
+        formula: (isStrictMode ? 'Order_5 = FirmOrder(5 ม.ค.)' : 'Order_5 = Firm + max(0, SafetyStock + Daily − StockEnd_4Jan − Firm)') +
+          firmLine(d5, firmObj.d5) +
+          '\n• คาดการณ์สต็อกสิ้น 5 ม.ค.: ' + fmtInt(snap.stockEnd5) + ' ล.',
         note: ullageNote,
         noteWarn: ullageWarnList.length > 0
       }) +
@@ -3916,7 +4031,7 @@
             '<div>' +
               '<div class="dp-pin-kicker">คลังหลักประจำสถานี · ' + escHtml(activeSt.name) + '</div>' +
               '<div class="dp-pin-name">' + escHtml(pinnedDp.name) + '</div>' +
-              '<div class="dp-pin-meta">' + (pinnedDp.zone === 'central' ? 'ส่วนกลาง' : 'ส่วนภูมิภาค') + ' · ' + escHtml(pinnedDp.type) + ' · เวลาทำการ ' + escHtml(pinnedDp.hours) + (pinnedDp.hours !== '—' ? ' น.' : '') + '</div>' +
+              '<div class="dp-pin-meta">' + (pinnedDp.zone === 'central' ? 'ส่วนกลาง' : 'ส่วนภูมิภาค') + ' · ' + escHtml(pinnedDp.type) + ' · เวลาทำการ ' + escHtml(fmtDepotHours(pinnedDp.hours)) + '</div>' +
             '</div>' +
             '<button type="button" class="dp-pin-btn" data-dp-unpin="1">ยกเลิกคลังหลัก</button>' +
           '</div>' +
@@ -3993,7 +4108,7 @@
         }).join('');
         return '<div class="dp-m-card' + (isPinned ? ' is-pinned' : '') + '">' +
           '<div class="dp-m-head">' +
-            '<div><div class="dp-name">' + escHtml(dp.name) + '</div><div class="dp-meta">' + (dp.zone === 'central' ? 'ส่วนกลาง' : 'ส่วนภูมิภาค') + ' · ' + escHtml(dp.type) + ' · ' + escHtml(dp.hours) + (dp.hours !== '—' ? ' น.' : '') + '</div></div>' +
+            '<div><div class="dp-name">' + escHtml(dp.name) + '</div><div class="dp-meta">' + (dp.zone === 'central' ? 'ส่วนกลาง' : 'ส่วนภูมิภาค') + ' · ' + escHtml(dp.type) + ' · ' + escHtml(fmtDepotHours(dp.hours)) + '</div></div>' +
             mAction +
           '</div>' +
           '<div class="dp-m-grid">' + mCells + '</div>' +
@@ -4258,7 +4373,14 @@
     var dateLbl = DATES[idx].label;
     var s = state.settings;
     var isGroup = state.activeView === 'GROUP';
-    var titleText = isGroup ? 'ภาพรวมทุกสถานี (' + state.stations.length + ' แห่ง)' : getActiveStation().name;
+    var activeSt = isGroup ? null : getActiveStation();
+    var activeDp = activeSt ? getDepotById(activeSt.depotId) : null;
+    var titleText = isGroup ? 'ภาพรวมทุกสถานี (' + state.stations.length + ' แห่ง)' : activeSt.name;
+    var metaExtra = '';
+    if (!isGroup) {
+      if (activeDp) metaExtra += ' · คลังหลัก: ' + escHtml(activeDp.name) + ' (' + escHtml(fmtDepotHours(activeDp.hours)) + ')';
+      metaExtra += ' · ' + (activeSt.orderMode === 'strict' ? 'โหมดจำลองยอดสั่งจริง' : 'โหมดเติมส่วนขาดอัตโนมัติ');
+    }
 
     var temp = document.createElement('div');
     temp.innerHTML = elDesktopWrap.innerHTML;
@@ -4269,6 +4391,36 @@
       inp.parentNode.replaceChild(span, inp);
     });
 
+    // Optional daily dispatch table if active station has firm orders
+    var dispatchPrintHtml = '';
+    if (!isGroup) {
+      var rPr = calculateStation(activeSt, idx, s);
+      if (rPr.totFirm.total > 0) {
+        var pDays = [];
+        for (var pd = idx; pd <= 10; pd++) pDays.push(pd);
+        var dTots = {};
+        pDays.forEach(function(d) { dTots[d] = 0; });
+        var thD = pDays.map(function(d) {
+          var ds = getDepotStatusForDay(activeDp, d);
+          var tag = ds === 'X' ? ' (ปิด)' : (ds === 'N' ? ' (ประกาศ)' : '');
+          return '<th>' + DATES[d].short + tag + '</th>';
+        }).join('');
+        var trD = rPr.rows.map(function(it) {
+          var tds = pDays.map(function(d) {
+            var v = it.calc.firmByDay[d] || 0;
+            dTots[d] += v;
+            var warnCls = (v > 0 && getDepotStatusForDay(activeDp, d) === 'X') ? ' class="val-amber"' : '';
+            return '<td' + warnCls + '>' + (v > 0 ? fmtInt(v) : '—') + '</td>';
+          }).join('');
+          return '<tr><td>' + escHtml(it.meta.name) + '</td>' + tds + '<td><strong>' + fmtInt(it.calc.firmTotal) + '</strong></td></tr>';
+        }).join('');
+        var tfD = pDays.map(function(d) { return '<td>' + (dTots[d] > 0 ? fmtInt(dTots[d]) : '—') + '</td>'; }).join('');
+        dispatchPrintHtml = '<div class="sub-sec"><div class="sub-sec-title">แผนรับน้ำมันรายวัน (ลิตร)</div>' +
+          '<table><thead><tr><th>ผลิตภัณฑ์</th>' + thD + '<th>รวมรับจริง</th></tr></thead>' +
+          '<tbody>' + trD + '</tbody><tfoot><tr><td>รวมรับ/วัน</td>' + tfD + '<td>' + fmtInt(rPr.totFirm.total) + '</td></tr></tfoot></table></div>';
+      }
+    }
+
     var settleHtml = document.getElementById('detailsBody').innerHTML;
 
     var reportHtml = '<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>ADP SmartFuel Planner — ' + escHtml(titleText) + '</title>' +
@@ -4277,14 +4429,17 @@
       '.title{font-size:17px;font-weight:700;}.meta{font-size:11.5px;color:#475569;margin-top:2px;}' +
       '.print-tip{background:#F1F5F9;border:1px solid #CBD5E1;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;}' +
       '.btn-p{background:#0F172A;color:#fff;border:none;padding:6px 14px;border-radius:6px;font-weight:600;cursor:pointer;}' +
-      'table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;}th,td{padding:7px 8px;border-bottom:1px solid #E2E8F0;text-align:right;}th:first-child,td:first-child{text-align:left;}' +
-      'th{background:#F8FAFC;font-size:11px;color:#475569;}tfoot td{font-weight:700;background:#F8FAFC;}.val-emerald{color:#059669;font-weight:700;}.val-amber{color:#D97706;font-weight:700;}.ullage-warn{color:#D97706;margin-left:3px;}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;}.badge-nonpromo{font-size:10px;background:#F1F5F9;padding:1px 5px;border-radius:99px;margin-left:4px;}' +
+      'table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;}th,td{padding:7px 8px;border-bottom:1px solid #E2E8F0;text-align:right;vertical-align:middle;}th:first-child,td:first-child{text-align:left;}' +
+      'th{background:#F8FAFC;font-size:11px;color:#475569;}tfoot td{font-weight:700;background:#F8FAFC;}.val-emerald{color:#059669;font-weight:700;}.val-amber{color:#D97706;font-weight:700;}.val-muted{color:#94A3B8;}.ullage-warn{color:#D97706;margin-left:3px;}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;}.badge-nonpromo{font-size:10px;background:#F1F5F9;padding:1px 5px;border-radius:99px;margin-left:4px;}' +
+      '.cell-stack{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.25;}.cell-sub{font-size:9.5px;color:#64748B;margin-top:1px;}.cell-sub.firm{color:#059669;font-weight:600;}.cell-sub.warn{color:#D97706;font-weight:600;}' +
+      '.sub-sec{margin-top:14px;}.sub-sec-title{font-size:12.5px;font-weight:700;margin-bottom:6px;color:#0F172A;}' +
       '.settle-box{margin-top:14px;border:1px solid #E2E8F0;border-radius:10px;padding:14px 18px;}.details-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}.details-rules{font-size:11px;line-height:1.6;color:#475569;}.details-table{font-size:11.5px;}.dt-row{display:flex;justify-content:space-between;margin-bottom:4px;}.dt-sep{height:1px;background:#E2E8F0;margin:5px 0;}.dt-summary{font-weight:700;color:#0F172A;}.dt-val.emerald{color:#059669;font-weight:700;}.dt-val.amber{color:#D97706;font-weight:700;}' +
       '.disc{margin-top:16px;padding-top:10px;border-top:1px solid #E2E8F0;font-size:10px;color:#64748B;line-height:1.5;}' +
       '@media print{.print-tip{display:none!important;}body{padding:0;}}</style></head><body>' +
       '<div class="print-tip"><span>บน iPhone / iPad: กดปุ่มแชร์ (Share) &gt; พิมพ์ (Print) หรือบันทึกเป็น PDF</span><button class="btn-p" onclick="window.print()">พิมพ์ / บันทึก PDF</button></div>' +
-      '<div class="bar"><div><div class="title">ADP SmartFuel Planner — ' + escHtml(titleText) + '</div><div class="meta">สต็อกเช้า: ' + dateLbl + ' · ยอดขายโปรฯ +' + s.growthPct + '% · เพดานหลุม ' + s.stockUpPct + '%</div></div><div class="meta">พิมพ์เมื่อ: ' + new Date().toLocaleString('th-TH') + '</div></div>' +
+      '<div class="bar"><div><div class="title">ADP SmartFuel Planner — ' + escHtml(titleText) + '</div><div class="meta">สต็อกเช้า: ' + dateLbl + ' · ยอดขายโปรฯ +' + s.growthPct + '% · เพดานหลุม ' + s.stockUpPct + '%' + metaExtra + '</div></div><div class="meta">พิมพ์เมื่อ: ' + new Date().toLocaleString('th-TH') + '</div></div>' +
       temp.innerHTML +
+      dispatchPrintHtml +
       '<div class="settle-box">' + settleHtml + '</div>' +
       '<div class="disc"><strong>Disclaimer &amp; Privacy Notice:</strong> ADP SmartFuel Planner is an independent operational planning tool designed for reference and estimation purposes only. Fuel ordering quotas, promotional terms, tax treatments, and settlement calculations should always be verified against official PTTOR announcements and station records. All data entered is processed locally on your device (Local-First) with zero tracking cookies and no external server transmission. The creator assumes no liability for financial or operational decisions made based on this tool.</div>' +
       '</body></html>';
@@ -4306,18 +4461,37 @@
     var dateLbl = DATES[idx].short;
     var lines = [];
     if (state.activeView === 'GROUP') {
-      lines.push(['สถานี', 'โควตา 60%', 'โควตา 40%', 'ก่อน 29', '29 ธ.ค.', '30-31 ธ.ค.', '1-3 ม.ค.', '4 ม.ค.', '5 ม.ค.', 'เคลียร์ ก.พ. 70'].join(','));
+      lines.push(['สถานี', 'คลังหลัก', 'โหมด', 'โควตา 60%', 'โควตา 40%', 'ก่อน 29', '29 ธ.ค.', '30-31 ธ.ค.', '1-3 ม.ค.', '4 ม.ค.', '5 ม.ค.', 'รับจริงรวม', 'เคลียร์ ก.พ. 70'].join(','));
       state.stations.forEach(function(st) {
         var c = calculateStation(st, idx, state.settings);
-        lines.push(['"' + st.name.replace(/"/g, '""') + '"', st.capP1, st.capP2, c.totAll.pre29, c.totAll.d29, c.totAll.d30_31, c.totAll.p2, c.totAll.d4, c.totAll.d5, c.netRefund].join(','));
+        var dp = getDepotById(st.depotId);
+        var modeLbl = st.orderMode === 'strict' ? 'จำลองยอดสั่งจริง' : 'เติมส่วนขาดอัตโนมัติ';
+        lines.push(['"' + st.name.replace(/"/g, '""') + '"', '"' + (dp ? dp.name : '') + '"', '"' + modeLbl + '"', st.capP1, st.capP2, c.totAll.pre29, c.totAll.d29, c.totAll.d30_31, c.totAll.p2, c.totAll.d4, c.totAll.d5, c.totFirm.total, c.netRefund].join(','));
       });
     } else {
       var st = getActiveStation();
+      var dp = getDepotById(st.depotId);
       var c = calculateStation(st, idx, state.settings);
       lines.push(['ผลิตภัณฑ์', 'ความจุหลุม', 'สต็อกเช้า ' + dateLbl, 'ขายเฉลี่ย/วัน', 'ก่อน 29', '29 ธ.ค.', '30-31 ธ.ค.', '1-3 ม.ค.', '4 ม.ค.', '5 ม.ค.'].join(','));
       c.rows.forEach(function(r) {
         lines.push(['"' + r.meta.name + '"', r.data.capacity, r.data.stock, r.data.avgDaily, r.calc.orderPre29, r.calc.order29, r.calc.order30_31, r.calc.order1_3, r.calc.order4, r.calc.order5].join(','));
       });
+      if (c.totFirm.total > 0) {
+        lines.push('');
+        var headerD = ['แผนรับน้ำมันรายวัน (' + (dp ? dp.name : 'ไม่ระบุคลัง') + ')'];
+        for (var d = idx; d <= 10; d++) {
+          var ds = getDepotStatusForDay(dp, d);
+          headerD.push(DATES[d].short + (ds === 'X' ? ' [ปิด]' : (ds === 'N' ? ' [ประกาศ]' : '')));
+        }
+        headerD.push('รวมรับจริง');
+        lines.push(headerD.map(function(x) { return '"' + x + '"'; }).join(','));
+        c.rows.forEach(function(r) {
+          var rowD = ['"' + r.meta.name + '"'];
+          for (var d2 = idx; d2 <= 10; d2++) rowD.push(r.calc.firmByDay[d2] || 0);
+          rowD.push(r.calc.firmTotal);
+          lines.push(rowD.join(','));
+        });
+      }
     }
     downloadFile('ADP_SmartFuel_Plan.csv', '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
     showToast('ส่งออกไฟล์ Excel (CSV) เรียบร้อยแล้ว');
@@ -4691,7 +4865,17 @@
   document.getElementById('btnDsAutoFill').addEventListener('click', function() {
     if (state.activeView === 'GROUP') return;
     var st = getActiveStation();
-    st.firmOrders = buildAutoFillFirmOrders(st, state.stockDateIdx, state.settings);
+    var generated = buildAutoFillFirmOrders(st, state.stockDateIdx, state.settings);
+    var genActiveTotal = 0;
+    Object.keys(generated).forEach(function(pid) {
+      var dm = generated[pid];
+      for (var d = state.stockDateIdx; d <= 10; d++) genActiveTotal += (dm[d] || 0);
+    });
+    if (genActiveTotal <= 0) {
+      showToast('ไม่มีหลุมที่ต้องรับน้ำมันเพิ่มเติมในช่วงวันที่เลือก');
+      return;
+    }
+    st.firmOrders = generated;
     st.orderMode = 'strict';
     persistState(state);
     renderKpis();
@@ -4699,7 +4883,7 @@
     updateDepotButtonLabel();
     renderDispatchDrawer();
     var dp = getDepotById(st.depotId);
-    showToast('จัดรอบลงอัตโนมัติ (ปัดเต็ม 1,000 ล.' + (dp ? ' · หลบวันปิด' + dp.name : '') + ') แล้ว');
+    showToast('จัดรอบลงอัตโนมัติ (ปัดเต็ม 1,000 ล.' + (dp ? ' · หลบวันปิด ' + dp.name : '') + ') แล้ว');
   });
   document.getElementById('btnDsClear').addEventListener('click', function() {
     if (state.activeView === 'GROUP') return;
