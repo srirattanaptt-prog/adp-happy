@@ -935,6 +935,403 @@
   }
   .tl-param-btn:hover { background: var(--surface-subtle); }
 
+  /* Depot Schedule Drawer (Enterprise Minimalist) */
+  .drawer.drawer-wide { max-width: 740px; }
+  .dp-toolbar {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: #FAFBFD;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dp-search-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dp-search-wrap {
+    position: relative;
+    flex: 1;
+  }
+  .dp-search-wrap svg {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 14px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  .dp-search-input {
+    width: 100%;
+    height: 36px;
+    padding: 0 30px 0 32px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .dp-search-input:focus { border-color: var(--text); }
+  .dp-search-clear {
+    display: none;
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .dp-search-clear:hover { background: var(--surface-subtle); color: var(--text); }
+  .dp-search-clear.show { display: inline-flex; align-items: center; justify-content: center; }
+
+  .dp-filters {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .dp-seg-group {
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .dp-seg {
+    border: none;
+    background: transparent;
+    color: var(--text-sec);
+    font-family: var(--font);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .dp-seg:hover { color: var(--text); }
+  .dp-seg.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-sm);
+  }
+  .dp-quick-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .dp-pills {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .dp-pill {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-sec);
+    font-family: var(--font);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 99px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .dp-pill:hover { border-color: var(--border-strong); color: var(--text); }
+  .dp-pill.active {
+    background: var(--text);
+    border-color: var(--text);
+    color: #FFFFFF;
+  }
+  .dp-count {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .dp-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Smart Station Depot Summary Card */
+  .dp-pin-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #FAFBFD;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dp-pin-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .dp-pin-kicker {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-sec);
+    margin-bottom: 2px;
+  }
+  .dp-pin-name {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .dp-pin-meta {
+    font-size: 12px;
+    color: var(--text-sec);
+    font-variant-numeric: tabular-nums;
+  }
+  .dp-pin-days {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .dp-day-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .dp-day-box.is-selected {
+    border-color: var(--text);
+  }
+  .dp-day-lbl {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-sec);
+  }
+  .dp-day-sub {
+    font-size: 10.5px;
+    color: var(--text-muted);
+  }
+  .dp-advisory {
+    font-size: 12px;
+    line-height: 1.6;
+    color: #334155;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .dp-advisory b { color: var(--text); font-weight: 700; }
+  .dp-advisory.warn {
+    background: var(--amber-bg);
+    border-color: var(--amber-border);
+    color: #78350F;
+  }
+  .dp-advisory.warn b { color: #78350F; }
+  .dp-pin-empty {
+    font-size: 12.5px;
+    color: var(--text-sec);
+    background: #FAFBFD;
+    border: 1px dashed var(--border-strong);
+    border-radius: 10px;
+    padding: 11px 14px;
+  }
+
+  /* Group summary rows inside Depot Drawer */
+  .dp-group-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .dp-group-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Depot Schedule Table */
+  .dp-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+  table.dp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .dp-table th {
+    padding: 9px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-sec);
+    text-align: center;
+    background: #FAFBFD;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .dp-table th:first-child { text-align: left; padding-left: 14px; }
+  .dp-table th:last-child { padding-right: 14px; }
+  .dp-table th.col-active {
+    color: var(--text);
+    box-shadow: inset 0 -2px 0 var(--text);
+  }
+  .dp-table th .dp-th-sub {
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+  .dp-table td {
+    padding: 9px 8px;
+    font-size: 12.5px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .dp-table td:first-child { text-align: left; padding-left: 14px; white-space: normal; min-width: 160px; }
+  .dp-table td:last-child { padding-right: 14px; }
+  .dp-table tbody tr:last-child td { border-bottom: none; }
+  .dp-table tbody tr:hover { background: #FAFBFD; }
+  .dp-table tbody tr.is-pinned { background: #F8FAFC; }
+
+  .dp-name { font-weight: 600; color: var(--text); font-size: 13px; line-height: 1.35; }
+  .dp-meta { font-size: 11px; color: var(--text-sec); margin-top: 1px; }
+  .dp-hours { font-size: 12px; color: var(--text-sec); font-variant-numeric: tabular-nums; }
+
+  .dp-st {
+    display: inline-block;
+    min-width: 46px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.4;
+  }
+  .dp-open { background: var(--emerald-bg); color: #047857; }
+  .dp-closed { background: var(--rose-bg); color: #B91C1C; }
+  .dp-notice { background: var(--amber-bg); color: #B45309; }
+
+  .dp-pin-btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text-sec);
+    font-family: var(--font);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .dp-pin-btn:hover { border-color: var(--text); color: var(--text); }
+  .dp-pin-btn.pinned {
+    background: var(--text);
+    border-color: var(--text);
+    color: #FFFFFF;
+  }
+
+  .dp-empty-state {
+    text-align: center;
+    padding: 32px 16px;
+    color: var(--text-sec);
+    font-size: 13px;
+  }
+
+  .dp-legend {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--text-sec);
+  }
+  .dp-leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dp-mobile-list { display: none; flex-direction: column; gap: 10px; }
+  .dp-m-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dp-m-card.is-pinned { border-color: var(--text); }
+  .dp-m-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .dp-m-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .dp-m-cell {
+    background: #FAFBFD;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 4px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .dp-m-cell.col-active { border-color: var(--text); }
+  .dp-m-dlbl { font-size: 10px; color: var(--text-sec); font-weight: 600; }
+
+  @media (max-width: 640px) {
+    .dp-table-wrap { display: none; }
+    .dp-mobile-list { display: flex; }
+    .dp-pin-days { grid-template-columns: repeat(2, 1fr); }
+    .dp-search-input { height: 42px; font-size: 15px; }
+  }
+
   /* Toast */
   .toast {
     position: fixed;
@@ -1060,6 +1457,10 @@
           <p id="mainCardSubtitle" class="card-subtitle">โปรโมชัน POS ลด 1 บ./ลิตร (30 ธ.ค.–3 ม.ค.) · ส่วนลดหน้าคลัง 0.80 บ./ลิตร (29 ธ.ค.–3 ม.ค. โควตา 60:40)</p>
         </div>
         <div class="card-actions">
+          <button type="button" id="btnDepots" class="btn btn-outline" title="ตรวจสอบเวลาทำการคลังปิโตรเลียม OR ช่วงวันหยุด">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span id="btnDepotsLabel">เช็กเวลาคลัง</span>
+          </button>
           <button type="button" id="btnTimeline" class="btn btn-outline">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
             <span>หลักการคำนวณ (Timeline)</span>
@@ -1249,6 +1650,70 @@
     </div>
   </div>
 
+  <!-- SLIDE-OVER DEPOT SCHEDULE DRAWER -->
+  <div id="depotOverlay" class="drawer-overlay">
+    <div class="drawer drawer-wide">
+      <div class="modal-head">
+        <div>
+          <h3>เวลาทำการคลังปิโตรเลียม OR</h3>
+          <div id="dpSubtitle" style="font-size:12px; color:var(--text-sec); margin-top:2px;"></div>
+        </div>
+        <div class="drawer-head-actions">
+          <button type="button" class="btn btn-ghost btn-icon" id="btnCloseDepots" aria-label="ปิด">✕</button>
+        </div>
+      </div>
+
+      <div class="dp-toolbar">
+        <div class="dp-search-row">
+          <div class="dp-search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="dpSearchInput" class="dp-search-input" placeholder="ค้นหาชื่อคลัง เช่น สระบุรี, ขอนแก่น, อุบล, บางจาก..." autocomplete="off">
+            <button type="button" id="dpSearchClear" class="dp-search-clear" aria-label="ล้างคำค้นหา">✕</button>
+          </div>
+        </div>
+
+        <div class="dp-filters">
+          <div class="dp-seg-group" id="dpZoneGroup" role="group" aria-label="กรองภูมิภาค">
+            <button type="button" class="dp-seg active" data-dp-zone="all">ทั้งหมด</button>
+            <button type="button" class="dp-seg" data-dp-zone="central">ส่วนกลาง</button>
+            <button type="button" class="dp-seg" data-dp-zone="regional">ส่วนภูมิภาค</button>
+          </div>
+          <div class="dp-seg-group" id="dpTypeGroup" role="group" aria-label="กรองประเภท">
+            <button type="button" class="dp-seg active" data-dp-type="fuel">น้ำมัน</button>
+            <button type="button" class="dp-seg" data-dp-type="all">ทุกประเภท</button>
+            <button type="button" class="dp-seg" data-dp-type="other">ก๊าซ / อื่นๆ</button>
+          </div>
+          <div class="dp-seg-group" id="dpRangeGroup" role="group" aria-label="ช่วงวันที่">
+            <button type="button" class="dp-seg active" data-dp-range="ny">ปีใหม่ (31 ธ.ค.–3 ม.ค.)</button>
+            <button type="button" class="dp-seg" data-dp-range="full">ทั้งหมด (8 วัน)</button>
+          </div>
+        </div>
+
+        <div class="dp-quick-row">
+          <div class="dp-pills" id="dpQuickPills">
+            <button type="button" class="dp-pill active" data-dp-quick="all">ทุกสถานะ</button>
+            <button type="button" class="dp-pill" data-dp-quick="open31">เปิด 31 ธ.ค.</button>
+            <button type="button" class="dp-pill" data-dp-quick="open1">เปิด 1 ม.ค.</button>
+            <button type="button" class="dp-pill" data-dp-quick="openAll4">เปิดครบ 4 วัน</button>
+            <button type="button" class="dp-pill" data-dp-quick="hasAlert">มีวันปิด / ประกาศ</button>
+          </div>
+          <div id="dpResultCount" class="dp-count"></div>
+        </div>
+      </div>
+
+      <div id="depotBody" class="dp-body"></div>
+
+      <div class="drawer-foot">
+        <div class="dp-legend">
+          <span class="dp-leg-item"><span class="dp-st dp-open" style="min-width:auto;padding:1px 6px;">เปิด</span> เปิดทำการ</span>
+          <span class="dp-leg-item"><span class="dp-st dp-closed" style="min-width:auto;padding:1px 6px;">ปิด</span> ปิดทำการ</span>
+          <span class="dp-leg-item"><span class="dp-st dp-notice" style="min-width:auto;padding:1px 6px;">ประกาศ</span> ตามประกาศหน้าคลัง</span>
+        </div>
+        <div style="font-size:11px; color:var(--text-muted);">อ้างอิงประกาศวันหยุดคลัง OR ธ.ค. 69 – ม.ค. 70 · วันทำการปกติอื่นเปิดตามเวลาปกติ</div>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -1287,6 +1752,63 @@
     { id: 'SPD',   name: 'ซูเปอร์เพาเวอร์ ดีเซล',   dot: '#4F46E5', promoEligible: false, defEn: false, defCap: 20000, defStock: 4000,  defAvg: 800 },
     { id: 'SP99',  name: 'ซูเปอร์เพาเวอร์ เบนซิน 99', dot: '#BE185D', promoEligible: false, defEn: false, defCap: 10000, defStock: 2000,  defAvg: 400 }
   ];
+
+  // Official PTTOR Depot Holiday Operating Schedule (Dec 2569 – Jan 2570)
+  // Status codes: 'O' = เปิดทำการ, 'X' = ปิดทำการ, 'N' = ตามประกาศหน้าคลัง
+  var DEPOT_DATES = [
+    { key: 0, iso: '2026-12-05', short: '5 ธ.ค.',  note: 'วันพ่อฯ',       isNy: false },
+    { key: 1, iso: '2026-12-07', short: '7 ธ.ค.',  note: 'ชดเชยฯ',       isNy: false },
+    { key: 2, iso: '2026-12-10', short: '10 ธ.ค.', note: 'รัฐธรรมนูญ',   isNy: false },
+    { key: 3, iso: '2026-12-16', short: '16 ธ.ค.', note: 'หยุดพิเศษ ครม.', isNy: false },
+    { key: 4, iso: '2026-12-31', short: '31 ธ.ค.', note: 'สิ้นปี',        isNy: true  },
+    { key: 5, iso: '2027-01-01', short: '1 ม.ค.',  note: 'ปีใหม่',        isNy: true  },
+    { key: 6, iso: '2027-01-02', short: '2 ม.ค.',  note: 'เสาร์',         isNy: true  },
+    { key: 7, iso: '2027-01-03', short: '3 ม.ค.',  note: 'อาทิตย์',       isNy: true  }
+  ];
+
+  var DEPOT_CATALOG = [
+    // คลังปิโตรเลียมส่วนกลาง (Central)
+    { id: 'dp_phrakhonong',  zone: 'central',  name: 'คลังพระโขนง',                    type: 'น้ำมัน',                  isFuel: true,  hours: '00.00-24.00', st: ['O','O','O','O','O','O','O','O'] },
+    { id: 'dp_bangchak_gas', zone: 'central',  name: 'คลังบางจาก',                     type: 'ก๊าซ',                    isFuel: false, hours: '00.00-24.00', st: ['O','O','O','O','O','O','O','O'] },
+    { id: 'dp_bangchak_oil', zone: 'central',  name: 'คลังบางจาก',                     type: 'น้ำมัน',                  isFuel: true,  hours: '00.00-24.00', st: ['O','O','O','O','O','O','O','O'] },
+    { id: 'dp_bangchak_pkg', zone: 'central',  name: 'คลังบางจาก',                     type: 'โรงซ่อม/โรงบรรจุ',         isFuel: false, hours: '08.00-17.00', st: ['X','X','X','X','X','X','X','X'] },
+    { id: 'dp_lamlukka',     zone: 'central',  name: 'คลังลำลูกกา',                    type: 'น้ำมัน',                  isFuel: true,  hours: '00.00-24.00', st: ['O','O','O','O','O','O','O','O'] },
+    { id: 'dp_bangpakong',   zone: 'central',  name: 'ศูนย์กระจายสินค้าหล่อลื่นบางปะกง', type: 'หล่อลื่น/สินค้าสัมพันธ์',   isFuel: false, hours: '08.00-17.00', st: ['N','N','N','N','N','N','N','N'] },
+    { id: 'dp_bangpain',     zone: 'central',  name: 'คลังบางปะอิน',                   type: 'น้ำมัน',                  isFuel: true,  hours: '08.00-23.00', st: ['O','O','O','O','O','O','O','O'] },
+    { id: 'dp_samutsakhon',  zone: 'central',  name: 'คลังสมุทรสาคร',                  type: 'น้ำมัน',                  isFuel: true,  hours: '00.00-24.00', st: ['O','O','O','O','O','O','O','O'] },
+    { id: 'dp_sriracha',     zone: 'central',  name: 'คลังศรีราชา',                    type: 'น้ำมัน',                  isFuel: true,  hours: '08.00-17.00', st: ['X','X','X','X','X','X','X','X'] },
+    { id: 'dp_thaioil',      zone: 'central',  name: 'ไทยออยล์',                       type: 'น้ำมัน',                  isFuel: true,  hours: '00.00-24.00', st: ['O','O','O','O','O','O','O','O'] },
+    { id: 'dp_tlb',          zone: 'central',  name: 'ไทยลูบเบล็นดิ้ง (TLB)',           type: 'หล่อลื่น',                isFuel: false, hours: '08.00-17.00', st: ['O','X','O','O','X','X','X','X'] },
+    { id: 'dp_pttgc',        zone: 'central',  name: 'โรงกลั่น PTTGC',                 type: 'น้ำมัน',                  isFuel: true,  hours: '06.00-22.00', st: ['O','O','O','O','O','O','O','O'] },
+    { id: 'dp_sprc',         zone: 'central',  name: 'โรงกลั่น SPRC',                  type: 'น้ำมัน',                  isFuel: true,  hours: '06.00-00.00', st: ['O','X','O','O','X','X','X','X'] },
+    { id: 'dp_irpc',         zone: 'central',  name: 'โรงกลั่น IRPC',                  type: 'น้ำมัน',                  isFuel: true,  hours: '06.00-00.00', st: ['X','X','O','O','X','X','X','X'] },
+    { id: 'dp_rongpo_bulk',  zone: 'central',  name: 'บ้านโรงโป๊ะ',                    type: 'LPG-BULK',                isFuel: false, hours: '—',           st: ['O','O','O','O','O','O','O','O'] },
+    { id: 'dp_rongpo_cyl',   zone: 'central',  name: 'บ้านโรงโป๊ะ',                    type: 'Cylinder',                isFuel: false, hours: '08.30-16.30', st: ['O','X','O','O','X','X','X','X'] },
+    // คลังปิโตรเลียมส่วนภูมิภาค (Regional)
+    { id: 'dp_saraburi',     zone: 'regional', name: 'คลังสระบุรี',                    type: 'น้ำมัน',                  isFuel: true,  hours: '00.00-24.00', st: ['N','O','O','N','O','X','O','O'] },
+    { id: 'dp_chiangmai',    zone: 'regional', name: 'คลังเชียงใหม่',                  type: 'น้ำมัน',                  isFuel: true,  hours: '08.00-17.00', st: ['N','O','X','N','O','X','O','X'] },
+    { id: 'dp_lampang_oil',  zone: 'regional', name: 'คลังลำปาง (น้ำมัน)',             type: 'น้ำมัน',                  isFuel: true,  hours: '08.00-17.00', st: ['N','O','X','N','X','O','O','X'] },
+    { id: 'dp_lampang_gas',  zone: 'regional', name: 'คลังลำปาง (ก๊าซ)',               type: 'ก๊าซ',                    isFuel: false, hours: '08.00-17.00', st: ['N','O','X','N','X','O','O','X'] },
+    { id: 'dp_denchai',      zone: 'regional', name: 'คลังเด่นชัย',                    type: 'น้ำมัน',                  isFuel: true,  hours: '08.00-17.00', st: ['N','O','X','N','O','X','O','X'] },
+    { id: 'dp_phitsanulok',  zone: 'regional', name: 'คลังพิษณุโลก*',                  type: 'น้ำมัน',                  isFuel: true,  hours: '08.00-17.00', st: ['N','O','X','N','O','X','O','X'] },
+    { id: 'dp_bpt_phichit',  zone: 'regional', name: 'BPT พิจิตร',                     type: 'น้ำมัน',                  isFuel: true,  hours: '08.00-17.00', st: ['N','O','X','N','O','X','O','X'] },
+    { id: 'dp_nakhonsawan',  zone: 'regional', name: 'คลังนครสวรรค์',                  type: 'น้ำมัน',                  isFuel: true,  hours: '08.00-17.00', st: ['N','O','X','N','O','X','O','X'] },
+    { id: 'dp_khonkaen_gas', zone: 'regional', name: 'คลังขอนแก่น (ก๊าซ)',             type: 'น้ำมัน',                  isFuel: true,  hours: '08.00-17.00', st: ['N','O','X','N','O','X','O','X'] },
+    { id: 'dp_ptc_khonkaen', zone: 'regional', name: 'PTC ขอนแก่น*',                   type: 'น้ำมัน',                  isFuel: true,  hours: '07.00-17.00', st: ['N','O','X','N','O','X','O','X'] },
+    { id: 'dp_tpn_khonkaen', zone: 'regional', name: 'TPN ขอนแก่น',                    type: 'น้ำมัน',                  isFuel: true,  hours: '07.00-20.00', st: ['N','O','O','N','O','O','O','O'] },
+    { id: 'dp_ubon',         zone: 'regional', name: 'คลังอุบลราชธานี',                type: 'น้ำมัน',                  isFuel: true,  hours: '08.00-17.00', st: ['N','O','X','N','X','O','O','X'] },
+    { id: 'dp_surat',        zone: 'regional', name: 'คลังสุราษฎร์ธานี',               type: 'น้ำมัน',                  isFuel: true,  hours: '08.00-17.00', st: ['N','O','O','N','O','O','O','X'] },
+    { id: 'dp_chumphon',     zone: 'regional', name: 'สนง.ชุมพร (IRPC)',               type: 'น้ำมัน',                  isFuel: true,  hours: '08.00-17.00', st: ['N','O','O','N','X','X','O','X'] },
+    { id: 'dp_songkhla',     zone: 'regional', name: 'คลังสงขลา',                      type: 'น้ำมัน',                  isFuel: true,  hours: '08.00-17.00', st: ['N','O','O','N','O','O','O','X'] }
+  ];
+
+  function getDepotById(id) {
+    if (!id) return null;
+    for (var i = 0; i < DEPOT_CATALOG.length; i++) {
+      if (DEPOT_CATALOG[i].id === id) return DEPOT_CATALOG[i];
+    }
+    return null;
+  }
 
   /* =========================================================
      3-TIER STORAGE + INDEXEDDB PARALLEL BACKUP
@@ -1403,6 +1925,7 @@
       basePos5Day: bp,
       capP1: Math.floor((bp * 0.6) / 1000) * 1000,
       capP2: Math.floor((bp * 0.4) / 1000) * 1000,
+      depotId: null,
       products: products
     };
   }
@@ -1454,6 +1977,7 @@
         basePos5Day: bp,
         capP1: Math.max(0, Number(rawCap1) || 0),
         capP2: Math.max(0, Number(rawCap2) || 0),
+        depotId: getDepotById(st.depotId) ? st.depotId : null,
         products: products
       };
     });
@@ -2361,12 +2885,25 @@
     renderDetailsTable();
   }
 
+  function updateDepotButtonLabel() {
+    var lbl = document.getElementById('btnDepotsLabel');
+    if (!lbl) return;
+    if (state.activeView === 'GROUP') {
+      lbl.textContent = 'เช็กเวลาคลัง';
+      return;
+    }
+    var st = getActiveStation();
+    var dp = getDepotById(st.depotId);
+    lbl.textContent = dp ? ('คลัง: ' + dp.name) : 'เช็กเวลาคลัง';
+  }
+
   function renderAll() {
     elDateSelect.value = String(state.stockDateIdx);
     updateStorageIndicators();
     renderStationTabs();
     renderKpis();
     renderMainWorkspace();
+    updateDepotButtonLabel();
   }
 
   /* =========================================================
@@ -2534,6 +3071,245 @@
   }
 
   /* =========================================================
+     SLIDE-OVER DEPOT SCHEDULE DRAWER (ENTERPRISE MODULE)
+     ========================================================= */
+  var depotFilter = {
+    search: '',
+    zone: 'all',
+    type: 'fuel',
+    range: 'ny',
+    quick: 'all'
+  };
+
+  function depotStatusBadge(code, showFull) {
+    if (code === 'O') return '<span class="dp-st dp-open" title="เปิดทำการ">' + (showFull ? 'เปิดทำการ' : 'เปิด') + '</span>';
+    if (code === 'X') return '<span class="dp-st dp-closed" title="ปิดทำการ">' + (showFull ? 'ปิดทำการ' : 'ปิด') + '</span>';
+    return '<span class="dp-st dp-notice" title="ตามประกาศหน้าคลัง">' + (showFull ? 'ประกาศหน้าคลัง' : 'ประกาศ') + '</span>';
+  }
+
+  function buildDepotAdvisory(dp, stationRes) {
+    var s31 = dp.st[4], s1 = dp.st[5], s2 = dp.st[6], s3 = dp.st[7];
+    var nyCodes = [s31, s1, s2, s3];
+    var nyLabels = ['31 ธ.ค.', '1 ม.ค.', '2 ม.ค.', '3 ม.ค.'];
+    var openDays = [], closedDays = [], noticeDays = [];
+    for (var i = 0; i < 4; i++) {
+      if (nyCodes[i] === 'O') openDays.push(nyLabels[i]);
+      else if (nyCodes[i] === 'X') closedDays.push(nyLabels[i]);
+      else noticeDays.push(nyLabels[i]);
+    }
+
+    var isWarn = closedDays.length > 0 || noticeDays.length > 0;
+    var p1Order = stationRes ? stationRes.totAll.d30_31 : 0;
+    var p2Order = stationRes ? stationRes.totAll.p2 : 0;
+    var lines = [];
+
+    if (openDays.length === 4) {
+      lines.push('<b>สถานะดีเยี่ยม:</b> เปิดทำการครบทุกวันช่วงโปรฯ ปีใหม่ (31 ธ.ค. – 3 ม.ค.) เวลา ' + escHtml(dp.hours) + ' น. สามารถจัดรอบลงน้ำมันได้ต่อเนื่องทุกวัน');
+    } else if (closedDays.length === 4) {
+      lines.push('<b>คลังปิดตลอดช่วงปีใหม่ (31 ธ.ค. – 3 ม.ค.):</b> กรุณาจัดส่งยอดช่วง 1 ให้เสร็จภายใน 29–30 ธ.ค. หรือพิจารณาเปลี่ยนรับจากคลังสำรองที่เปิดทำการ');
+    } else if (noticeDays.length === 4) {
+      lines.push('<b>ตามประกาศหน้าคลังทุกวัน:</b> กรุณาตรวจสอบประกาศเวลาทำการล่าสุดจากหน้าคลังโดยตรงก่อนยืนยันคิวรถ');
+    } else {
+      if (s31 === 'X') {
+        lines.push('<b>ช่วงที่ 1 (29–31 ธ.ค.):</b> คลังปิด 31 ธ.ค.' + (p1Order > 0 ? ' — แนะนำจัดรถลงยอดช่วง 30–31 ธ.ค. (' + fmtInt(p1Order) + ' ล.) ให้เสร็จภายใน 29–30 ธ.ค.' : ' — ควรจัดรถลงให้เสร็จภายใน 29–30 ธ.ค.'));
+      } else if (s31 === 'N') {
+        lines.push('<b>ช่วงที่ 1 (29–31 ธ.ค.):</b> วันที่ 31 ธ.ค. ตามประกาศหน้าคลัง กรุณาเช็กเวลาเปิดจริงก่อนจัดคิว');
+      } else {
+        lines.push('<b>ช่วงที่ 1 (29–31 ธ.ค.):</b> เปิดทำการปกติถึง 31 ธ.ค. (' + escHtml(dp.hours) + ' น.)');
+      }
+
+      var p2Open = [], p2Closed = [], p2Notice = [];
+      [['1 ม.ค.', s1], ['2 ม.ค.', s2], ['3 ม.ค.', s3]].forEach(function(pair) {
+        if (pair[1] === 'O') p2Open.push(pair[0]);
+        else if (pair[1] === 'X') p2Closed.push(pair[0]);
+        else p2Notice.push(pair[0]);
+      });
+      if (p2Open.length === 3) {
+        lines.push('<b>ช่วงที่ 2 (1–3 ม.ค.):</b> เปิดทำการครบทั้ง 3 วัน');
+      } else if (p2Open.length === 0) {
+        lines.push('<b>ช่วงที่ 2 (1–3 ม.ค.):</b> ไม่มีวันเปิดปกติ (' + (p2Closed.length ? 'ปิด ' + p2Closed.join(', ') : 'ตามประกาศหน้าคลัง') + ') ควรตรวจสอบคลังสำรอง');
+      } else {
+        var msg2 = '<b>ช่วงที่ 2 (1–3 ม.ค.):</b> เปิดเฉพาะ ' + p2Open.join(', ');
+        if (p2Closed.length) msg2 += ' (ปิด ' + p2Closed.join(', ') + ')';
+        if (p2Notice.length) msg2 += ' (ประกาศ ' + p2Notice.join(', ') + ')';
+        if (p2Order > 0) msg2 += ' — วางแผนจัดรถลง ' + fmtInt(p2Order) + ' ล. ในวันที่เปิดทำการ';
+        lines.push(msg2);
+      }
+    }
+
+    var extraBtn = (closedDays.length === 4)
+      ? ' <button type="button" class="dp-pill" data-dp-alt="openAll4" style="margin-top:6px;">ดูคลังอื่นที่เปิดครบ 4 วัน</button>'
+      : '';
+
+    return '<div class="dp-advisory' + (isWarn ? ' warn' : '') + '">' + lines.join('<br>') + extraBtn + '</div>';
+  }
+
+  function renderDepotDrawer() {
+    var idx = state.stockDateIdx;
+    var activeIso = DATES[idx] ? DATES[idx].iso : '';
+    var activeLabel = DATES[idx] ? DATES[idx].label : '';
+    var isGroup = state.activeView === 'GROUP';
+    var activeSt = isGroup ? null : getActiveStation();
+    var pinnedId = activeSt ? activeSt.depotId : null;
+
+    var activeHoliday = null;
+    for (var hi = 0; hi < DEPOT_DATES.length; hi++) {
+      if (DEPOT_DATES[hi].iso === activeIso) { activeHoliday = DEPOT_DATES[hi]; break; }
+    }
+    var subPrefix = isGroup ? ('ภาพรวมทุกสถานี (' + state.stations.length + ' แห่ง)') : activeSt.name;
+    var subDateNote = activeHoliday
+      ? ('สต็อกเช้า ' + activeLabel + ' (' + activeHoliday.note + ')')
+      : ('สต็อกเช้า ' + activeLabel + ' · วันทำการปกติ');
+    document.getElementById('dpSubtitle').textContent = subPrefix + ' · ' + subDateNote;
+
+    document.querySelectorAll('[data-dp-zone]').forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('data-dp-zone') === depotFilter.zone);
+    });
+    document.querySelectorAll('[data-dp-type]').forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('data-dp-type') === depotFilter.type);
+    });
+    document.querySelectorAll('[data-dp-range]').forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('data-dp-range') === depotFilter.range);
+    });
+    document.querySelectorAll('[data-dp-quick]').forEach(function(b) {
+      b.classList.toggle('active', b.getAttribute('data-dp-quick') === depotFilter.quick);
+    });
+    var clearBtn = document.getElementById('dpSearchClear');
+    if (clearBtn) clearBtn.classList.toggle('show', depotFilter.search.length > 0);
+
+    var topHtml = '';
+    if (isGroup) {
+      var pinnedStations = state.stations.filter(function(st) { return Boolean(getDepotById(st.depotId)); });
+      if (pinnedStations.length > 0) {
+        var gRows = pinnedStations.map(function(st) {
+          var dp = getDepotById(st.depotId);
+          return '<div class="dp-group-row">' +
+            '<div><div class="dp-name">' + escHtml(st.name) + '</div><div class="dp-meta">' + escHtml(dp.name) + ' · ' + escHtml(dp.hours) + ' น.</div></div>' +
+            '<div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">' +
+              '<span style="font-size:10.5px; color:var(--text-muted);">31ธ.ค.</span>' + depotStatusBadge(dp.st[4], false) +
+              '<span style="font-size:10.5px; color:var(--text-muted);">1ม.ค.</span>' + depotStatusBadge(dp.st[5], false) +
+              '<span style="font-size:10.5px; color:var(--text-muted);">2ม.ค.</span>' + depotStatusBadge(dp.st[6], false) +
+              '<span style="font-size:10.5px; color:var(--text-muted);">3ม.ค.</span>' + depotStatusBadge(dp.st[7], false) +
+            '</div>' +
+          '</div>';
+        }).join('');
+        topHtml = '<div class="dp-pin-card"><div class="dp-pin-kicker">สรุปคลังหลักที่ผูกไว้ (' + pinnedStations.length + ' / ' + state.stations.length + ' สถานี)</div><div class="dp-group-list">' + gRows + '</div></div>';
+      } else {
+        topHtml = '<div class="dp-pin-empty">สามารถสลับไปแท็บรายสถานีเพื่อตั้งค่า "คลังหลักประจำสถานี" เพื่อให้ระบบวิเคราะห์วันเปิด–ปิดเทียบกับแผนสั่งซื้อให้อัตโนมัติ</div>';
+      }
+    } else {
+      var pinnedDp = getDepotById(pinnedId);
+      if (pinnedDp) {
+        var stRes = calculateStation(activeSt, idx, state.settings);
+        var nyCols = DEPOT_DATES.slice(4);
+        var dayBoxes = nyCols.map(function(dt) {
+          var isSel = dt.iso === activeIso ? ' is-selected' : '';
+          return '<div class="dp-day-box' + isSel + '">' +
+            '<div class="dp-day-lbl">' + dt.short + ' <span class="dp-day-sub">' + dt.note + '</span></div>' +
+            '<div>' + depotStatusBadge(pinnedDp.st[dt.key], true) + '</div>' +
+          '</div>';
+        }).join('');
+        topHtml = '<div class="dp-pin-card">' +
+          '<div class="dp-pin-head">' +
+            '<div>' +
+              '<div class="dp-pin-kicker">คลังหลักประจำสถานี · ' + escHtml(activeSt.name) + '</div>' +
+              '<div class="dp-pin-name">' + escHtml(pinnedDp.name) + '</div>' +
+              '<div class="dp-pin-meta">' + (pinnedDp.zone === 'central' ? 'ส่วนกลาง' : 'ส่วนภูมิภาค') + ' · ' + escHtml(pinnedDp.type) + ' · เวลาทำการ ' + escHtml(pinnedDp.hours) + (pinnedDp.hours !== '—' ? ' น.' : '') + '</div>' +
+            '</div>' +
+            '<button type="button" class="dp-pin-btn" data-dp-unpin="1">ยกเลิกคลังหลัก</button>' +
+          '</div>' +
+          '<div class="dp-pin-days">' + dayBoxes + '</div>' +
+          buildDepotAdvisory(pinnedDp, stRes) +
+        '</div>';
+      } else {
+        topHtml = '<div class="dp-pin-empty">กด <b>เลือก</b> ที่คลังรับน้ำมันหลักของสถานี <b>' + escHtml(activeSt.name) + '</b> ด้านล่าง เพื่อรับคำแนะนำจัดรอบลงรถเทียบกับวันปิดคลังโดยอัตโนมัติ</div>';
+      }
+    }
+
+    var q = depotFilter.search.trim().toLowerCase();
+    var filtered = DEPOT_CATALOG.filter(function(dp) {
+      if (depotFilter.zone !== 'all' && dp.zone !== depotFilter.zone) return false;
+      if (depotFilter.type === 'fuel' && !dp.isFuel) return false;
+      if (depotFilter.type === 'other' && dp.isFuel) return false;
+      if (q && (dp.name.toLowerCase().indexOf(q) === -1 && dp.type.toLowerCase().indexOf(q) === -1)) return false;
+      if (depotFilter.quick === 'open31' && dp.st[4] !== 'O') return false;
+      if (depotFilter.quick === 'open1' && dp.st[5] !== 'O') return false;
+      if (depotFilter.quick === 'openAll4' && !(dp.st[4] === 'O' && dp.st[5] === 'O' && dp.st[6] === 'O' && dp.st[7] === 'O')) return false;
+      if (depotFilter.quick === 'hasAlert' && (dp.st[4] === 'O' && dp.st[5] === 'O' && dp.st[6] === 'O' && dp.st[7] === 'O')) return false;
+      return true;
+    });
+
+    if (pinnedId) {
+      filtered.sort(function(a, b) {
+        if (a.id === pinnedId) return -1;
+        if (b.id === pinnedId) return 1;
+        return 0;
+      });
+    }
+
+    document.getElementById('dpResultCount').textContent = 'แสดง ' + filtered.length + ' / ' + DEPOT_CATALOG.length + ' คลัง';
+
+    var visibleDates = depotFilter.range === 'ny' ? DEPOT_DATES.slice(4) : DEPOT_DATES;
+
+    var listHtml = '';
+    if (filtered.length === 0) {
+      listHtml = '<div class="dp-empty-state">ไม่พบคลังที่ตรงกับเงื่อนไขที่เลือก ลองเปลี่ยนตัวกรองหรือล้างคำค้นหา</div>';
+    } else {
+      var thDates = visibleDates.map(function(dt) {
+        var cls = dt.iso === activeIso ? ' class="col-active"' : '';
+        return '<th' + cls + '>' + dt.short + '<span class="dp-th-sub">' + dt.note + '</span></th>';
+      }).join('');
+      var thAction = isGroup ? '' : '<th>คลังหลัก</th>';
+
+      var trRows = filtered.map(function(dp) {
+        var isPinned = dp.id === pinnedId;
+        var tdDates = visibleDates.map(function(dt) {
+          return '<td>' + depotStatusBadge(dp.st[dt.key], false) + '</td>';
+        }).join('');
+        var tdAction = isGroup ? '' : (
+          '<td><button type="button" class="dp-pin-btn' + (isPinned ? ' pinned' : '') + '" data-dp-pin="' + dp.id + '">' + (isPinned ? 'คลังหลัก' : 'เลือก') + '</button></td>'
+        );
+        return '<tr class="' + (isPinned ? 'is-pinned' : '') + '">' +
+          '<td><div class="dp-name">' + escHtml(dp.name) + '</div><div class="dp-meta">' + (dp.zone === 'central' ? 'ส่วนกลาง' : 'ส่วนภูมิภาค') + ' · ' + escHtml(dp.type) + '</div></td>' +
+          '<td><span class="dp-hours">' + escHtml(dp.hours) + '</span></td>' +
+          tdDates + tdAction +
+        '</tr>';
+      }).join('');
+
+      var desktopTable = '<div class="dp-table-wrap"><table class="dp-table"><thead><tr>' +
+        '<th>คลัง / ประเภท</th><th>เวลาทำการ</th>' + thDates + thAction +
+        '</tr></thead><tbody>' + trRows + '</tbody></table></div>';
+
+      var mCards = filtered.map(function(dp) {
+        var isPinned = dp.id === pinnedId;
+        var mAction = isGroup ? '' : (
+          '<button type="button" class="dp-pin-btn' + (isPinned ? ' pinned' : '') + '" data-dp-pin="' + dp.id + '">' + (isPinned ? 'คลังหลัก' : 'เลือก') + '</button>'
+        );
+        var mCells = visibleDates.map(function(dt) {
+          var actCls = dt.iso === activeIso ? ' col-active' : '';
+          return '<div class="dp-m-cell' + actCls + '"><span class="dp-m-dlbl">' + dt.short + '</span>' + depotStatusBadge(dp.st[dt.key], false) + '</div>';
+        }).join('');
+        return '<div class="dp-m-card' + (isPinned ? ' is-pinned' : '') + '">' +
+          '<div class="dp-m-head">' +
+            '<div><div class="dp-name">' + escHtml(dp.name) + '</div><div class="dp-meta">' + (dp.zone === 'central' ? 'ส่วนกลาง' : 'ส่วนภูมิภาค') + ' · ' + escHtml(dp.type) + ' · ' + escHtml(dp.hours) + (dp.hours !== '—' ? ' น.' : '') + '</div></div>' +
+            mAction +
+          '</div>' +
+          '<div class="dp-m-grid">' + mCells + '</div>' +
+        '</div>';
+      }).join('');
+
+      listHtml = desktopTable + '<div class="dp-mobile-list">' + mCards + '</div>';
+    }
+
+    document.getElementById('depotBody').innerHTML = topHtml + listHtml;
+  }
+
+  function openDepotDrawer() {
+    renderDepotDrawer();
+    document.getElementById('depotOverlay').classList.add('open');
+  }
+
+  /* =========================================================
      PRINT / PDF & CSV EXPORT
      ========================================================= */
   function generatePrintReport() {
@@ -2687,6 +3463,7 @@
     if (e.key === 'Escape') {
       document.querySelectorAll('.overlay.open').forEach(function(el) { el.classList.remove('open'); });
       document.getElementById('timelineOverlay').classList.remove('open');
+      document.getElementById('depotOverlay').classList.remove('open');
       elOverflowMenu.classList.remove('open');
     }
   });
@@ -2943,6 +3720,84 @@
     };
     reader.readAsText(file);
     e.target.value = '';
+  });
+
+  document.getElementById('btnDepots').addEventListener('click', openDepotDrawer);
+  document.getElementById('btnCloseDepots').addEventListener('click', function() {
+    document.getElementById('depotOverlay').classList.remove('open');
+  });
+  document.getElementById('depotOverlay').addEventListener('click', function(e) {
+    if (e.target === this) this.classList.remove('open');
+  });
+  document.getElementById('dpSearchInput').addEventListener('input', function() {
+    depotFilter.search = this.value;
+    renderDepotDrawer();
+  });
+  document.getElementById('dpSearchClear').addEventListener('click', function() {
+    depotFilter.search = '';
+    var inp = document.getElementById('dpSearchInput');
+    inp.value = '';
+    inp.focus();
+    renderDepotDrawer();
+  });
+  document.getElementById('dpZoneGroup').addEventListener('click', function(e) {
+    var b = e.target.closest('[data-dp-zone]');
+    if (!b) return;
+    depotFilter.zone = b.getAttribute('data-dp-zone');
+    renderDepotDrawer();
+  });
+  document.getElementById('dpTypeGroup').addEventListener('click', function(e) {
+    var b = e.target.closest('[data-dp-type]');
+    if (!b) return;
+    depotFilter.type = b.getAttribute('data-dp-type');
+    renderDepotDrawer();
+  });
+  document.getElementById('dpRangeGroup').addEventListener('click', function(e) {
+    var b = e.target.closest('[data-dp-range]');
+    if (!b) return;
+    depotFilter.range = b.getAttribute('data-dp-range');
+    renderDepotDrawer();
+  });
+  document.getElementById('dpQuickPills').addEventListener('click', function(e) {
+    var b = e.target.closest('[data-dp-quick]');
+    if (!b) return;
+    depotFilter.quick = b.getAttribute('data-dp-quick');
+    renderDepotDrawer();
+  });
+  document.getElementById('depotBody').addEventListener('click', function(e) {
+    var altBtn = e.target.closest('[data-dp-alt]');
+    if (altBtn) {
+      depotFilter.quick = altBtn.getAttribute('data-dp-alt');
+      depotFilter.search = '';
+      document.getElementById('dpSearchInput').value = '';
+      renderDepotDrawer();
+      return;
+    }
+    var unpinBtn = e.target.closest('[data-dp-unpin]');
+    if (unpinBtn && state.activeView !== 'GROUP') {
+      getActiveStation().depotId = null;
+      persistState(state);
+      updateDepotButtonLabel();
+      renderDepotDrawer();
+      showToast('ยกเลิกคลังหลักประจำสถานีแล้ว');
+      return;
+    }
+    var pinBtn = e.target.closest('[data-dp-pin]');
+    if (pinBtn && state.activeView !== 'GROUP') {
+      var id = pinBtn.getAttribute('data-dp-pin');
+      var st = getActiveStation();
+      var dp = getDepotById(id);
+      if (st.depotId === id) {
+        st.depotId = null;
+        showToast('ยกเลิกคลังหลักประจำสถานีแล้ว');
+      } else {
+        st.depotId = id;
+        showToast('ตั้ง ' + (dp ? dp.name : 'คลัง') + ' เป็นคลังหลักแล้ว');
+      }
+      persistState(state);
+      updateDepotButtonLabel();
+      renderDepotDrawer();
+    }
   });
 
   document.getElementById('btnTimeline').addEventListener('click', openTimeline);
