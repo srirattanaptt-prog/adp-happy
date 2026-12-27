@@ -398,24 +398,62 @@
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    min-width: 176px;
+    min-width: 190px;
+  }
+  .gs-track-box {
+    position: relative;
+    width: 144px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .gs-track-bg,
+  .gs-track-fill {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 4px;
+    border-radius: 99px;
+    pointer-events: none;
+  }
+  .gs-track-bg {
+    width: 100%;
+    background: var(--border-strong);
+  }
+  .gs-track-fill {
+    background: var(--text);
+    width: 0%;
   }
   .gs-slider {
     -webkit-appearance: none;
     appearance: none;
-    width: 136px;
-    height: 4px;
-    border-radius: 99px;
-    background: var(--border-strong);
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 24px;
+    margin: 0;
+    background: transparent;
     outline: none;
     cursor: pointer;
-    flex-shrink: 0;
+  }
+  .gs-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    background: transparent;
+    border: none;
+  }
+  .gs-slider::-moz-range-track {
+    height: 4px;
+    background: transparent;
+    border: none;
   }
   .gs-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
     width: 16px;
     height: 16px;
+    margin-top: -6px;
     border-radius: 50%;
     background: var(--text);
     border: 2px solid #FFFFFF;
@@ -509,8 +547,9 @@
   .gs-apply-btn.is-live:hover { border-color: var(--emerald); }
   @media (max-width: 767px) {
     .growth-strip { padding: 10px 14px; gap: 8px; }
-    .gs-slider { width: 124px; }
-    .gs-slider::-webkit-slider-thumb { width: 22px; height: 22px; }
+    .gs-track-box { width: 132px; height: 32px; }
+    .gs-slider { height: 32px; }
+    .gs-slider::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -9px; }
     .gs-slider::-moz-range-thumb { width: 22px; height: 22px; }
     .gs-pill { padding: 5px 10px; font-size: 11.5px; }
     .gs-apply-btn { padding: 5px 11px; font-size: 11.5px; }
@@ -3981,9 +4020,11 @@
     return '<span class="cell-stack"><span><span class="val-strong">' + fmtInt(calc.order5) + '</span>' + warnHtml + '</span><span class="cell-sub ' + subCls + '">' + subText + '</span></span>';
   }
 
-  function getSliderFillBg(pctVal) {
-    var clamped = Math.min(100, Math.max(0, Number(pctVal) || 0));
-    return 'linear-gradient(to right, #0F172A 0%, #0F172A ' + clamped + '%, #CBD5E1 ' + clamped + '%, #CBD5E1 100%)';
+  function getSliderFillWidth(pctVal) {
+    var c = Math.min(100, Math.max(0, Number(pctVal) || 0));
+    if (c <= 0) return '0px';
+    if (c >= 100) return '100%';
+    return 'calc(8px + (100% - 16px) * ' + (c / 100) + ')';
   }
 
   function buildGrowthPredHtml(st, curG, pred) {
@@ -4047,7 +4088,11 @@
       '<div class="gs-left">' +
         '<label class="gs-label" for="growthSlider">คาดการณ์ยอดขายโปรฯ</label>' +
         '<div class="gs-slider-wrap">' +
-          '<input type="range" id="growthSlider" class="gs-slider" min="0" max="100" step="5" value="' + sliderVal + '" style="background:' + getSliderFillBg(sliderVal) + '" aria-label="ปรับอัตราเติบโตยอดขายช่วงโปรฯ">' +
+          '<div class="gs-track-box">' +
+            '<span class="gs-track-bg" aria-hidden="true"></span>' +
+            '<span id="gsTrackFill" class="gs-track-fill" style="width:' + getSliderFillWidth(sliderVal) + '" aria-hidden="true"></span>' +
+            '<input type="range" id="growthSlider" class="gs-slider" min="0" max="100" step="1" value="' + sliderVal + '" aria-label="ปรับอัตราเติบโตยอดขายช่วงโปรฯ">' +
+          '</div>' +
           '<span id="gsValReadout" class="gs-val">+' + fmtDec(curG) + '%</span>' +
         '</div>' +
         '<div class="gs-presets">' + pillHtml + '</div>' +
@@ -4061,13 +4106,16 @@
     var st = getActiveStation();
     var curG = getStationGrowthPct(st, state.settings);
     var sliderEl = document.getElementById('growthSlider');
+    var fillEl = document.getElementById('gsTrackFill');
     var readoutEl = document.getElementById('gsValReadout');
     var estEl = document.getElementById('gsDailyEst');
     var predWrap = document.getElementById('gsPredWrap');
-    if (sliderEl) {
-      var sVal = Math.min(100, Math.max(0, Math.round(curG)));
-      if (Number(sliderEl.value) !== sVal) sliderEl.value = String(sVal);
-      sliderEl.style.background = getSliderFillBg(sVal);
+    var sVal = Math.min(100, Math.max(0, Math.round(curG)));
+    if (sliderEl && Number(sliderEl.value) !== sVal) {
+      sliderEl.value = String(sVal);
+    }
+    if (fillEl) {
+      fillEl.style.width = getSliderFillWidth(sVal);
     }
     if (readoutEl) readoutEl.textContent = '+' + fmtDec(curG) + '%';
     elGrowthStrip.querySelectorAll('.gs-pill[data-gs-preset]').forEach(function(btn) {
@@ -4219,7 +4267,6 @@
 
     elMobileWrap.innerHTML = mHtml;
     renderGrowthStrip();
-    updateGrowthStripLive();
     renderDetailsTable();
     updateDepotButtonLabel();
   }
@@ -4345,6 +4392,7 @@
       footReg.querySelector('[data-fr="d5"]').innerHTML = fmtCell(res.totReg.d5, false);
     }
 
+    updateGrowthStripLive();
     renderDetailsTable();
     updateDepotButtonLabel();
   }
@@ -5510,13 +5558,15 @@
   }
 
   if (elGrowthStrip) {
-    elGrowthStrip.addEventListener('input', function(e) {
+    var handleGrowthSliderEvent = function(e) {
       if (e.target.id !== 'growthSlider' || state.activeView === 'GROUP') return;
       var val = Math.min(200, Math.max(0, Number(e.target.value) || 0));
       getActiveStation().growthPct = val;
       persistState(state);
       updateLiveMetricsWithoutBlur();
-    });
+    };
+    elGrowthStrip.addEventListener('input', handleGrowthSliderEvent);
+    elGrowthStrip.addEventListener('change', handleGrowthSliderEvent);
     elGrowthStrip.addEventListener('click', function(e) {
       if (state.activeView === 'GROUP') return;
       var presetBtn = e.target.closest('[data-gs-preset]');
