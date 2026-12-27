@@ -1941,6 +1941,7 @@
           <div id="dpSubtitle" style="font-size:12px; color:var(--text-sec); margin-top:2px;"></div>
         </div>
         <div class="drawer-head-actions">
+          <button type="button" id="btnDepotBack" class="tl-param-btn" style="display:none;">← กลับแผนสั่งลงรถ</button>
           <button type="button" class="btn btn-ghost btn-icon" id="btnCloseDepots" aria-label="ปิด">✕</button>
         </div>
       </div>
@@ -1991,7 +1992,10 @@
           <span class="dp-leg-item"><span class="dp-st dp-closed" style="min-width:auto;padding:1px 6px;">ปิด</span> ปิดทำการ</span>
           <span class="dp-leg-item"><span class="dp-st dp-notice" style="min-width:auto;padding:1px 6px;">ประกาศ</span> ตามประกาศหน้าคลัง</span>
         </div>
-        <div style="font-size:11px; color:var(--text-muted);">อ้างอิงประกาศวันหยุดคลัง OR ธ.ค. 69 – ม.ค. 70 · วันทำการปกติอื่นเปิดตามเวลาปกติ</div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div style="font-size:11px; color:var(--text-muted);">อ้างอิงประกาศวันหยุดคลัง OR ธ.ค. 69 – ม.ค. 70 · วันทำการปกติอื่นเปิดตามเวลาปกติ</div>
+          <button type="button" id="btnDepotBackFoot" class="btn btn-primary btn-sm" style="display:none;">← กลับแผนสั่งลงรถ</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2721,15 +2725,12 @@
       rows.push({ meta: meta, data: data, calc: calc });
     });
 
-    // POS eligible discount break-even ceiling so optimizer maximizes 0.80 B/L discount without triggering OR clawback
     var regRows = rows.filter(function(item) { return item.meta.promoEligible; });
-    var preFull5DayPromoReg = 0;
-    regRows.forEach(function(item) { preFull5DayPromoReg += item.calc.full5DayPromo; });
-    var preEligSales = Math.round(preFull5DayPromoReg * (settings.eligiblePct / 100));
-    var maxUsefulDepotVol = Math.floor((preEligSales * 1.00) / 0.80);
 
-    // 3-Step Station-Level Quota Optimizer (runs in AUTO mode only; shifts ONLY flexible residuals, NEVER overwrites firm orders)
+    // 3-Step Quota-First Priority Optimizer (AUTO mode only; fills BOTH Cap 1 & Cap 2 to 100% as First Priority
+    // within physical tank ceiling maxTankTarget, shifting ONLY flexible residuals and NEVER overwriting firm orders)
     if (!isStrict) {
+      // Step A (dateIdx <= 5): Shift Period 2 excess over Cap 2 into unused Cap 1 (up to maxTankTarget on 31 Dec)
       if (dateIdx <= 5) {
         var baseP1Reg = 0, baseP2Reg = 0;
         regRows.forEach(function(item) {
@@ -2762,20 +2763,15 @@
         }
       }
 
+      // Step B (dateIdx <= 8): Fill Cap 2 to 100% FIRST PRIORITY using all available tank ullage on 3 Jan
+      // (Absorbs flexible res4 + res5 first, then stocks up into remaining maxTankTarget ullage if still short)
       if (dateIdx <= 8) {
-        var curP1B = 0, curP2B = 0;
-        regRows.forEach(function(item) {
-          curP1B += item.calc.fullP1Est;
-          curP2B += item.calc.fullP2Est;
-        });
-        var curInCapB = Math.min(curP1B, st.capP1) + Math.min(curP2B, st.capP2);
-        var needMoreDepotB = Math.max(0, maxUsefulDepotVol - curInCapB);
-        var unusedCap2B = Math.max(0, st.capP2 - curP2B);
-        var targetB = Math.min(unusedCap2B, needMoreDepotB);
+        var curP2B = 0;
+        regRows.forEach(function(item) { curP2B += item.calc.fullP2Est; });
+        var targetB = Math.max(0, st.capP2 - curP2B);
         if (targetB > 0) {
           var getRoomB = function(it) {
-            var r3 = Math.max(0, Math.round(it.calc.maxTankTarget - it.calc.stockEnd3));
-            return Math.min(r3, it.calc.res4 + it.calc.res5);
+            return Math.max(0, Math.round(it.calc.maxTankTarget - it.calc.stockEnd3));
           };
           var shiftItemsB = regRows.filter(function(it) { return getRoomB(it) > 0; });
           var sharesB = allocateProportional(shiftItemsB, targetB, getRoomB);
@@ -2783,15 +2779,18 @@
             var sh = sharesB[i];
             if (sh > 0) {
               var from4 = Math.min(sh, item.calc.res4);
-              var from5 = sh - from4;
+              var rem1 = sh - from4;
+              var from5 = Math.min(rem1, item.calc.res5);
+              var extraPost5 = rem1 - from5;
               item.calc.order1_3 += sh;
               item.calc.res1_3 += sh;
               item.calc.stockEnd3 += sh;
               item.calc.order4 -= from4;
               item.calc.res4 -= from4;
-              item.calc.stockEnd4 += from5;
+              item.calc.stockEnd4 += (from5 + extraPost5);
               item.calc.order5 -= from5;
               item.calc.res5 -= from5;
+              item.calc.stockEnd5 += extraPost5;
               item.calc.fullP2Est += sh;
               item.calc.pullForward1_3 += sh;
             }
@@ -2799,21 +2798,17 @@
         }
       }
 
+      // Step C (dateIdx <= 5): Fill Cap 1 to 100% FIRST PRIORITY using all available tank ullage on BOTH 31 Dec & 3 Jan
+      // (Preserves Cap 2 at 100%; absorbs remaining res4 + res5 first, then stocks up into remaining ullage)
       if (dateIdx <= 5) {
-        var curP1C = 0, curP2C = 0;
-        regRows.forEach(function(item) {
-          curP1C += item.calc.fullP1Est;
-          curP2C += item.calc.fullP2Est;
-        });
-        var curInCapC = Math.min(curP1C, st.capP1) + Math.min(curP2C, st.capP2);
-        var needMoreDepotC = Math.max(0, maxUsefulDepotVol - curInCapC);
-        var unusedCap1C = Math.max(0, st.capP1 - curP1C);
-        var targetC = Math.min(unusedCap1C, needMoreDepotC);
+        var curP1C = 0;
+        regRows.forEach(function(item) { curP1C += item.calc.fullP1Est; });
+        var targetC = Math.max(0, st.capP1 - curP1C);
         if (targetC > 0) {
           var getRoomC = function(it) {
             var r31 = Math.max(0, Math.round(it.calc.maxTankTarget - it.calc.stockEnd31));
             var r3 = Math.max(0, Math.round(it.calc.maxTankTarget - it.calc.stockEnd3));
-            return Math.min(r31, r3, it.calc.res4 + it.calc.res5);
+            return Math.min(r31, r3);
           };
           var shiftItemsC = regRows.filter(function(it) { return getRoomC(it) > 0; });
           var sharesC = allocateProportional(shiftItemsC, targetC, getRoomC);
@@ -2821,16 +2816,19 @@
             var sh = sharesC[i];
             if (sh > 0) {
               var from4 = Math.min(sh, item.calc.res4);
-              var from5 = sh - from4;
+              var rem1 = sh - from4;
+              var from5 = Math.min(rem1, item.calc.res5);
+              var extraPost5 = rem1 - from5;
               item.calc.order30_31 += sh;
               item.calc.res30_31 += sh;
               item.calc.stockEnd31 += sh;
               item.calc.stockEnd3 += sh;
               item.calc.order4 -= from4;
               item.calc.res4 -= from4;
-              item.calc.stockEnd4 += from5;
+              item.calc.stockEnd4 += (from5 + extraPost5);
               item.calc.order5 -= from5;
               item.calc.res5 -= from5;
+              item.calc.stockEnd5 += extraPost5;
               item.calc.fullP1Est += sh;
               item.calc.pullForward30_31 += sh;
             }
@@ -2959,7 +2957,9 @@
     };
   }
 
-  /* Smart Depot-Aware 1,000-L Auto-Fill Engine (Preserves past actuals, avoids closed days & phantom stockout rebound) */
+  /* Smart Depot-Aware 1,000-L Quota-First Auto-Fill Engine
+     Priority 1: Zero stockouts & avoid closed depot days
+     Priority 2: Fill BOTH Quota Period 1 (60%) & Period 2 (40%) to 100% within tank ceiling */
   function buildAutoFillFirmOrders(st, dateIdx, settings) {
     var optRes = calculateStation(st, dateIdx, settings, true);
     var dp = getDepotById(st.depotId);
@@ -3018,8 +3018,9 @@
         var upK = Math.ceil(need / 1000) * 1000;
         var morningFitK = Math.max(0, Math.floor((c.cap - curS) / 1000) * 1000);
         var maxFitK = Math.max(0, Math.floor((c.cap + dem[t] - curS) / 1000) * 1000);
-        // Prefer single-drop morning fit on normal days; allow split-drop ceiling when stocking up ahead of closed days or preventing stockout
-        var softLimitK = (closedAhead > 0 || (curS + morningFitK - dem[t] < 0)) ? maxFitK : morningFitK;
+        // Prefer single-drop morning fit on normal days; allow split-drop ceiling when stocking up for quota or closed days
+        var needStockUp = (closedAhead > 0) || (tgt > c.safetyStock + 500) || (curS + morningFitK - dem[t] < 0);
+        var softLimitK = needStockUp ? maxFitK : morningFitK;
 
         var drop = nearK;
         if (curS + drop - cumDem < 0 && upK <= maxFitK) drop = upK;
@@ -3034,7 +3035,7 @@
       if (Object.keys(dayMap).length > 0) firm[pid] = dayMap;
     });
 
-    // 1,000-L Quota Alignment Pass (eliminates ±1,000 L rounding drift across P1/P2/Post-Promo caps)
+    // QUOTA-FIRST 1,000-L ALIGNMENT ENGINE
     var regItems = optRes.rows.filter(function(it) { return it.meta.promoEligible && it.calc.daily > 0 && it.calc.cap > 0; });
     var simEnds = function(it, dMap) {
       var s = Math.max(0, Number(it.data.stock) || 0);
@@ -3090,16 +3091,16 @@
       return tot;
     };
 
-    var shift1k = function(targetDay, srcDays) {
+    var shiftEarlier1k = function(targetDay, srcDays) {
       var bestIt = null, bestSrc = -1, bestRoom = -1;
       regItems.forEach(function(it) {
         var dm = firm[it.meta.id];
         if (!dm) return;
         var srcDay = -1;
         for (var si = 0; si < srcDays.length; si++) {
-          if ((dm[srcDays[si]] || 0) >= 1000) { srcDay = srcDays[si]; break; }
+          if ((dm[srcDays[si]] || 0) >= 1000 && srcDays[si] > targetDay) { srcDay = srcDays[si]; break; }
         }
-        if (srcDay < 0 || srcDay <= targetDay) return;
+        if (srcDay < 0) return;
         var ends = simEnds(it, dm);
         var peak = -1e12;
         for (var k = targetDay; k < srcDay; k++) {
@@ -3119,30 +3120,86 @@
       return true;
     };
 
-    var maxUseful = Math.floor((optRes.eligSales * 1.00) / 0.80);
+    var shiftLater1k = function(srcDays, targetDay) {
+      var bestIt = null, bestSrc = -1, bestBuf = -1;
+      regItems.forEach(function(it) {
+        var dm = firm[it.meta.id];
+        if (!dm) return;
+        var srcDay = -1;
+        for (var si = srcDays.length - 1; si >= 0; si--) {
+          if ((dm[srcDays[si]] || 0) >= 1000 && srcDays[si] < targetDay) { srcDay = srcDays[si]; break; }
+        }
+        if (srcDay < 0) return;
+        var ends = simEnds(it, dm);
+        var minSt = 1e12;
+        for (var k = srcDay; k < targetDay; k++) {
+          if (ends[k] < minSt) minSt = ends[k];
+        }
+        var buf = minSt - 1000;
+        if (buf >= 0 && buf > bestBuf) {
+          bestBuf = buf; bestIt = it; bestSrc = srcDay;
+        }
+      });
+      if (!bestIt) return false;
+      var pid = bestIt.meta.id;
+      firm[pid][bestSrc] -= 1000;
+      if (firm[pid][bestSrc] <= 0) delete firm[pid][bestSrc];
+      firm[pid][targetDay] = (firm[pid][targetDay] || 0) + 1000;
+      return true;
+    };
+
+    var addDirect1k = function(targetDay) {
+      var bestIt = null, bestRoom = -1;
+      regItems.forEach(function(it) {
+        var dm = firm[it.meta.id] || {};
+        var ends = simEnds(it, dm);
+        var peak = -1e12;
+        for (var k = targetDay; k <= 10; k++) {
+          if (ends[k] > peak) peak = ends[k];
+        }
+        var room = Math.min(it.calc.maxTankTarget, it.calc.cap) - peak;
+        if (room >= 1000 && room > bestRoom) {
+          bestRoom = room; bestIt = it;
+        }
+      });
+      if (!bestIt) return false;
+      var pid = bestIt.meta.id;
+      firm[pid] = firm[pid] || {};
+      firm[pid][targetDay] = (firm[pid][targetDay] || 0) + 1000;
+      return true;
+    };
+
     var guard = 0;
+    // Pass 1A: Shift P2 excess over Cap 2 -> unused Cap 1
     if (p1Open.length > 0 && p2Open.length > 0) {
       var lastP1 = p1Open[p1Open.length - 1];
-      while (guard++ < 50 && sumRegP1() + 1000 <= st.capP1 && sumRegP2() >= st.capP2 + 1000) {
-        if (!shift1k(lastP1, p2Open)) break;
+      while (guard++ < 80 && sumRegP1() + 1000 <= st.capP1 && sumRegP2() >= st.capP2 + 1000) {
+        if (!shiftEarlier1k(lastP1, p2Open)) break;
       }
     }
-    if (p2Open.length > 0 && postOpen.length > 0) {
+    // Pass 1B: Shift P1 excess over Cap 1 -> unused Cap 2 (eliminates rounding imbalance safely)
+    if (p1Open.length > 0 && p2Open.length > 0) {
+      var firstP2 = p2Open[0];
+      while (guard++ < 160 && sumRegP1() >= st.capP1 + 1000 && sumRegP2() + 1000 <= st.capP2) {
+        if (!shiftLater1k(p1Open, firstP2)) break;
+      }
+    }
+    // Pass 2: Fill Cap 2 to 100% FIRST PRIORITY (shift from post-promo 4-5 Jan first, then top up directly into tank room)
+    if (p2Open.length > 0) {
       var lastP2 = p2Open[p2Open.length - 1];
-      while (guard++ < 100) {
-        var curP1 = sumRegP1(), curP2 = sumRegP2();
-        var curInCap = Math.min(curP1, st.capP1) + Math.min(curP2, st.capP2);
-        if (curP2 + 1000 > st.capP2 || curInCap + 1000 > maxUseful) break;
-        if (!shift1k(lastP2, postOpen)) break;
+      while (guard++ < 260 && sumRegP2() < st.capP2) {
+        if (postOpen.length > 0 && shiftEarlier1k(lastP2, postOpen)) continue;
+        if (sumRegP2() + 1000 <= st.capP2 && addDirect1k(lastP2)) continue;
+        break;
       }
     }
-    if (p1Open.length > 0 && postOpen.length > 0) {
+    // Pass 3: Fill Cap 1 to 100% FIRST PRIORITY (shift from post-promo 4-5 Jan first, then top up directly into tank room)
+    if (p1Open.length > 0) {
       var lastP1b = p1Open[p1Open.length - 1];
-      while (guard++ < 150) {
-        var curP1b = sumRegP1(), curP2b = sumRegP2();
-        var curInCapB = Math.min(curP1b, st.capP1) + Math.min(curP2b, st.capP2);
-        if (curP1b + 1000 > st.capP1 || curInCapB + 1000 > maxUseful) break;
-        if (!shift1k(lastP1b, postOpen)) break;
+      while (guard++ < 360 && sumRegP1() < st.capP1) {
+        if (postOpen.length > 0 && shiftEarlier1k(lastP1b, postOpen)) continue;
+        if (sumRegP1() + 1000 <= st.capP1 && addDirect1k(lastP1b)) continue;
+        break;
       }
     }
 
@@ -3823,7 +3880,7 @@
         capTag: overP1 > 0 ? '<div class="tl-cap-tag"><span class="tl-cap-dot"></span>เกินโควตา ' + fmtInt(overP1) + ' ล.</div>' : '',
         rationale: isStrictMode
           ? 'โหมดจำลองยอดสั่งจริง: ใช้ปริมาณรับน้ำมันรายวันจากแผนสั่งลงรถ 100% เพื่อตรวจสอบการเก็บโควตาช่วง 1 (60%) และฟิสิกส์หลุมน้ำมันจริง'
-          : 'ช่วงโปรโมชัน POS ลด 1.00 บ./ลิตร (เติบโต +' + s.growthPct + '%) ระบบ Optimizer จะดึงยอดส่วนเกินช่วง 2 และยอดขายหลังโปรฯ (4–5 ม.ค.) เฉพาะส่วนที่ยืดหยุ่นมาเติมโควตาช่วง 1 ภายใต้เพดานหลุม ' + s.stockUpPct + '% โดยไม่เขียนทับยอดสั่งจริง',
+          : 'ช่วงโปรโมชัน POS ลด 1.00 บ./ลิตร (เติบโต +' + s.growthPct + '%) ระบบ Quota-First Optimizer จะให้ความสำคัญกับการเติมโควตาทั้ง 2 ช่วงให้เต็ม 100% เป็นลำดับแรก (ภายใต้เพดานหลุม ' + s.stockUpPct + '%) โดยดึงส่วนเกินช่วง 2 และพื้นที่หลุมหลังโปรฯ มาเติมโควตาช่วง 1 โดยไม่เขียนทับยอดสั่งจริง',
         formula: (isStrictMode
           ? 'PromoDaily = round(Daily × (1 + ' + s.growthPct + '%))\nOrder_30_31 = Σ FirmOrders(30–31 ธ.ค.)'
           : 'PromoDaily = round(Daily × (1 + ' + s.growthPct + '%))\nOrder_30_31 = Firm + max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_29 − Firm) + PullForward') +
@@ -3840,7 +3897,7 @@
         capTag: overP2 > 0 ? '<div class="tl-cap-tag"><span class="tl-cap-dot"></span>เกินโควตา ' + fmtInt(overP2) + ' ล.</div>' : '',
         rationale: isStrictMode
           ? 'โหมดจำลองยอดสั่งจริง: ใช้ปริมาณรับน้ำมันรายวันช่วง 1–3 ม.ค. จากแผนสั่งลงรถ 100% เพื่อเทียบกับเพดานโควตาช่วง 2 (40%)'
-          : 'สั่งซื้อรองรับยอดขายช่วง 1–3 ม.ค. หากโควตาช่วง 2 ยังเหลือว่าง ระบบจะดึงยอดขายวันที่ 4–5 ม.ค. เข้ามาใช้สิทธิ์ 0.80 บ./ลิตร ให้คุ้มที่สุดโดยคุมไม่ให้ยอดส่วนลดหน้าคลังรวมเกินส่วนลด POS เพื่อไม่ให้ถูก OR หักคืนผ่านส่วนลดหน้าตั๋ว',
+          : 'สั่งซื้อรองรับยอดขายช่วง 1–3 ม.ค. โดยระบบ Quota-First Optimizer จะเติมโควตาช่วง 2 (40%) ให้เต็ม 100% เป็นลำดับแรกภายใต้เพดานหลุม ' + s.stockUpPct + '% (ดึงยอด 4–5 ม.ค. และพื้นที่หลุมคงเหลือมาใช้สิทธิ์ 0.80 บ./ลิตร ให้ครบเต็มโควตา)',
         formula: (isStrictMode
           ? 'Order_1_3 = Σ FirmOrders(1–3 ม.ค.)'
           : 'Order_1_3 = Firm + max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_31 − Firm) + PullForward_P2') +
@@ -3890,6 +3947,7 @@
   /* =========================================================
      SLIDE-OVER DEPOT SCHEDULE DRAWER (ENTERPRISE MODULE)
      ========================================================= */
+  var depotReturnTarget = null;
   var depotFilter = {
     search: '',
     zone: 'all',
@@ -3897,6 +3955,24 @@
     range: 'ny',
     quick: 'all'
   };
+
+  function syncDepotBackControls() {
+    var showBack = depotReturnTarget === 'dispatch';
+    var bTop = document.getElementById('btnDepotBack');
+    var bFoot = document.getElementById('btnDepotBackFoot');
+    if (bTop) bTop.style.display = showBack ? 'inline-flex' : 'none';
+    if (bFoot) bFoot.style.display = showBack ? 'inline-flex' : 'none';
+  }
+
+  function returnFromDepotDrawer() {
+    var target = depotReturnTarget;
+    depotReturnTarget = null;
+    document.getElementById('depotOverlay').classList.remove('open');
+    syncDepotBackControls();
+    if (target === 'dispatch') {
+      openDispatchDrawer();
+    }
+  }
 
   function depotStatusBadge(code, showFull) {
     if (code === 'O') return '<span class="dp-st dp-open" title="เปิดทำการ">' + (showFull ? 'เปิดทำการ' : 'เปิด') + '</span>';
@@ -4033,7 +4109,10 @@
               '<div class="dp-pin-name">' + escHtml(pinnedDp.name) + '</div>' +
               '<div class="dp-pin-meta">' + (pinnedDp.zone === 'central' ? 'ส่วนกลาง' : 'ส่วนภูมิภาค') + ' · ' + escHtml(pinnedDp.type) + ' · เวลาทำการ ' + escHtml(fmtDepotHours(pinnedDp.hours)) + '</div>' +
             '</div>' +
-            '<button type="button" class="dp-pin-btn" data-dp-unpin="1">ยกเลิกคลังหลัก</button>' +
+            '<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">' +
+              (depotReturnTarget === 'dispatch' ? '<button type="button" class="dp-pin-btn pinned" data-dp-return="1">← กลับแผนสั่งลงรถ</button>' : '') +
+              '<button type="button" class="dp-pin-btn" data-dp-unpin="1">ยกเลิกคลังหลัก</button>' +
+            '</div>' +
           '</div>' +
           '<div class="dp-pin-days">' + dayBoxes + '</div>' +
           buildDepotAdvisory(pinnedDp, stRes) +
@@ -4121,7 +4200,9 @@
     document.getElementById('depotBody').innerHTML = topHtml + listHtml;
   }
 
-  function openDepotDrawer() {
+  function openDepotDrawer(returnTarget) {
+    depotReturnTarget = (typeof returnTarget === 'string') ? returnTarget : null;
+    syncDepotBackControls();
     renderDepotDrawer();
     document.getElementById('depotOverlay').classList.add('open');
   }
@@ -4240,7 +4321,7 @@
     var res = calculateStation(st, idx, s);
 
     document.getElementById('dsSubtitle').textContent =
-      st.name + ' · สต็อกเช้า ' + DATES[idx].label + ' · ' + (dp ? (dp.name + ' (' + dp.hours + (dp.hours !== '—' ? ' น.' : '') + ')') : 'ยังไม่ระบุคลังหลัก');
+      st.name + ' · สต็อกเช้า ' + DATES[idx].label + ' · ' + (dp ? (dp.name + ' (' + fmtDepotHours(dp.hours) + ')') : 'ยังไม่ระบุคลังหลัก');
 
     document.querySelectorAll('[data-ds-mode]').forEach(function(b) {
       b.classList.toggle('active', b.getAttribute('data-ds-mode') === st.orderMode);
@@ -4578,6 +4659,8 @@
     if (e.key === 'Escape') {
       document.querySelectorAll('.overlay.open').forEach(function(el) { el.classList.remove('open'); });
       document.getElementById('timelineOverlay').classList.remove('open');
+      depotReturnTarget = null;
+      syncDepotBackControls();
       document.getElementById('depotOverlay').classList.remove('open');
       document.getElementById('dispatchOverlay').classList.remove('open');
       elOverflowMenu.classList.remove('open');
@@ -4850,7 +4933,7 @@
   });
   document.getElementById('btnDsOpenDepot').addEventListener('click', function() {
     document.getElementById('dispatchOverlay').classList.remove('open');
-    openDepotDrawer();
+    openDepotDrawer('dispatch');
   });
   document.getElementById('dsModeGroup').addEventListener('click', function(e) {
     var b = e.target.closest('[data-ds-mode]');
@@ -4946,12 +5029,22 @@
     inp.value = val > 0 ? fmtInt(val) : '';
   });
 
-  document.getElementById('btnDepots').addEventListener('click', openDepotDrawer);
+  document.getElementById('btnDepots').addEventListener('click', function() {
+    openDepotDrawer(null);
+  });
+  document.getElementById('btnDepotBack').addEventListener('click', returnFromDepotDrawer);
+  document.getElementById('btnDepotBackFoot').addEventListener('click', returnFromDepotDrawer);
   document.getElementById('btnCloseDepots').addEventListener('click', function() {
+    depotReturnTarget = null;
+    syncDepotBackControls();
     document.getElementById('depotOverlay').classList.remove('open');
   });
   document.getElementById('depotOverlay').addEventListener('click', function(e) {
-    if (e.target === this) this.classList.remove('open');
+    if (e.target === this) {
+      depotReturnTarget = null;
+      syncDepotBackControls();
+      this.classList.remove('open');
+    }
   });
   document.getElementById('dpSearchInput').addEventListener('input', function() {
     depotFilter.search = this.value;
@@ -4989,6 +5082,10 @@
     renderDepotDrawer();
   });
   document.getElementById('depotBody').addEventListener('click', function(e) {
+    if (e.target.closest('[data-dp-return]')) {
+      returnFromDepotDrawer();
+      return;
+    }
     var altBtn = e.target.closest('[data-dp-alt]');
     if (altBtn) {
       depotFilter.quick = altBtn.getAttribute('data-dp-alt');
@@ -5017,12 +5114,16 @@
         showToast('ยกเลิกคลังหลักประจำสถานีแล้ว');
       } else {
         st.depotId = id;
-        showToast('ตั้ง ' + (dp ? dp.name : 'คลัง') + ' เป็นคลังหลักแล้ว');
+        showToast('ตั้ง ' + (dp ? dp.name : 'คลัง') + ' เป็นคลังหลักแล้ว' + (depotReturnTarget === 'dispatch' ? ' · กดกลับแผนสั่งลงรถได้เลย' : ''));
       }
       persistState(state);
       renderMainWorkspace();
       updateDepotButtonLabel();
       renderDepotDrawer();
+      if (depotReturnTarget === 'dispatch' && st.depotId) {
+        var dpBodyEl = document.getElementById('depotBody');
+        if (dpBodyEl) dpBodyEl.scrollTop = 0;
+      }
     }
   });
 
