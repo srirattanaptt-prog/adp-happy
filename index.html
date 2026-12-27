@@ -368,6 +368,154 @@
   .card-subtitle { font-size: 12px; color: var(--text-sec); margin-top: 2px; }
   .card-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
+  /* Growth Control & Prediction Strip (Scandinavian Minimalist) */
+  .growth-strip {
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+    background: #FAFBFD;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .gs-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    flex: 1;
+    min-width: 260px;
+  }
+  .gs-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-sec);
+    white-space: nowrap;
+  }
+  .gs-slider-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 176px;
+  }
+  .gs-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 136px;
+    height: 4px;
+    border-radius: 99px;
+    background: var(--border-strong);
+    outline: none;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .gs-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--text);
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .gs-slider::-webkit-slider-thumb:hover { transform: scale(1.1); }
+  .gs-slider::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--text);
+    border: 2px solid #FFFFFF;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+    cursor: pointer;
+  }
+  .gs-slider:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px var(--text);
+  }
+  .gs-val {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    min-width: 44px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .gs-presets {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .gs-pill {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-sec);
+    font-family: var(--font);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 99px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .gs-pill:hover { border-color: var(--border-strong); color: var(--text); }
+  .gs-pill.active {
+    background: var(--text);
+    border-color: var(--text);
+    color: #FFFFFF;
+  }
+  .gs-daily-est {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .gs-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--text-sec);
+  }
+  .gs-pred-txt {
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .gs-pred-txt.is-live { color: var(--emerald); font-weight: 600; }
+  .gs-pred-txt.is-base { color: var(--text-sec); font-weight: 600; }
+  .gs-apply-btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .gs-apply-btn:hover { background: var(--surface-subtle); border-color: var(--text); }
+  .gs-apply-btn.is-live {
+    border-color: var(--emerald-border);
+    background: var(--emerald-bg);
+    color: var(--emerald);
+  }
+  .gs-apply-btn.is-live:hover { border-color: var(--emerald); }
+  @media (max-width: 767px) {
+    .growth-strip { padding: 10px 14px; gap: 8px; }
+    .gs-slider { width: 124px; }
+    .gs-slider::-webkit-slider-thumb { width: 22px; height: 22px; }
+    .gs-slider::-moz-range-thumb { width: 22px; height: 22px; }
+    .gs-pill { padding: 5px 10px; font-size: 11.5px; }
+    .gs-apply-btn { padding: 5px 11px; font-size: 11.5px; }
+  }
+
   .table-wrap { width: 100%; overflow-x: auto; }
   table.plan-table {
     width: 100%;
@@ -1816,6 +1964,7 @@
         </div>
       </div>
 
+      <div id="growthStrip" class="growth-strip"></div>
       <div id="desktopTableWrap" class="table-wrap desktop-table-wrap"></div>
       <div id="mobileCardsWrap" class="mobile-cards"></div>
     </section>
@@ -1898,7 +2047,7 @@
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label" for="setGrowth">อัตราเติบโตยอดขายช่วงโปรฯ (%)</label>
+          <label class="form-label" id="setGrowthLabel" for="setGrowth">อัตราเติบโตยอดขายช่วงโปรฯ (%)</label>
           <input type="text" inputmode="decimal" id="setGrowth" class="form-control">
         </div>
         <div class="form-group">
@@ -2119,6 +2268,9 @@
   var STORAGE_KEY = 'adp_smartfuel_planner_v1';
   var IDB_NAME = 'adp_smartfuel_db';
   var IDB_STORE = 'kv';
+  var DEFAULT_GROWTH_PCT = 30;
+  var PRED_EWMA_ALPHA = 0.65;
+  var PRED_SHRINK_LAMBDA = 1.0;
 
   var DATES = [
     { idx: 0, label: '26 ธ.ค. 69', short: '26 ธ.ค.', iso: '2026-12-26' },
@@ -2313,8 +2465,11 @@
     return 0;
   }
 
-  function createStation(name, basePos5Day) {
+  function createStation(name, basePos5Day, growthPct) {
     var bp = Number(basePos5Day) || 60000;
+    var gVal = (growthPct !== undefined && growthPct !== null && !isNaN(Number(growthPct)))
+      ? Math.min(200, Math.max(0, Number(growthPct)))
+      : DEFAULT_GROWTH_PCT;
     var products = {};
     PRODUCT_CATALOG.forEach(function(p) {
       products[p.id] = {
@@ -2330,20 +2485,22 @@
       basePos5Day: bp,
       capP1: Math.floor((bp * 0.6) / 1000) * 1000,
       capP2: Math.floor((bp * 0.4) / 1000) * 1000,
+      growthPct: gVal,
       depotId: null,
       orderMode: 'auto',
       firmOrders: {},
+      stockHistory: {},
       products: products
     };
   }
 
   function createDefaultState() {
-    var st = createStation('สถานีตัวอย่าง 1', 60000);
+    var st = createStation('สถานีตัวอย่าง 1', 60000, DEFAULT_GROWTH_PCT);
     return {
       stockDateIdx: detectDefaultDateIdx(),
       activeView: st.id,
       settings: {
-        growthPct: 10,
+        growthPct: DEFAULT_GROWTH_PCT,
         eligiblePct: 90,
         safetyDays: 0.5,
         stockUpPct: 90
@@ -2356,6 +2513,26 @@
     if (!raw || !Array.isArray(raw.stations) || raw.stations.length === 0) {
       return createDefaultState();
     }
+    var s = raw.settings || {};
+    var pickStationParam = function(key, fallback) {
+      var counts = {}, bestVal = fallback, bestCnt = 0;
+      raw.stations.forEach(function(st) {
+        if (st && st[key] !== undefined && st[key] !== null && !isNaN(Number(st[key]))) {
+          var v = Number(st[key]);
+          var k = String(v);
+          counts[k] = (counts[k] || 0) + 1;
+          if (counts[k] > bestCnt) { bestCnt = counts[k]; bestVal = v; }
+        }
+      });
+      return bestVal;
+    };
+    var growthVal = (s.growthPct !== undefined && !isNaN(Number(s.growthPct)))
+      ? Math.min(200, Math.max(0, Number(s.growthPct)))
+      : Math.min(200, Math.max(0, pickStationParam('promoGrowthPct', DEFAULT_GROWTH_PCT)));
+    var eligVal = (s.eligiblePct !== undefined && !isNaN(Number(s.eligiblePct))) ? Number(s.eligiblePct) : pickStationParam('eligibleSharePct', 90);
+    var safetyVal = (s.safetyDays !== undefined && !isNaN(Number(s.safetyDays))) ? Number(s.safetyDays) : pickStationParam('safetyDays', 0.5);
+    var stockUpVal = (s.stockUpPct !== undefined && !isNaN(Number(s.stockUpPct))) ? Number(s.stockUpPct) : 90;
+
     var stList = raw.stations.map(function(st, i) {
       var tankMap = {};
       if (Array.isArray(st.tanks)) {
@@ -2384,6 +2561,34 @@
         basePos5Day: bp,
         capP1: Math.max(0, Number(rawCap1) || 0),
         capP2: Math.max(0, Number(rawCap2) || 0),
+        growthPct: (function() {
+          if (st.growthPct !== undefined && st.growthPct !== null && st.growthPct !== '' && !isNaN(Number(st.growthPct))) {
+            return Math.min(200, Math.max(0, Number(st.growthPct)));
+          }
+          if (st.promoGrowthPct !== undefined && st.promoGrowthPct !== null && st.promoGrowthPct !== '' && !isNaN(Number(st.promoGrowthPct))) {
+            return Math.min(200, Math.max(0, Number(st.promoGrowthPct)));
+          }
+          return growthVal;
+        })(),
+        stockHistory: (function(rawHist) {
+          var cleanHist = {};
+          if (!rawHist || typeof rawHist !== 'object') return cleanHist;
+          for (var d = 0; d <= 10; d++) {
+            var dayObj = rawHist[d];
+            if (!dayObj || typeof dayObj !== 'object') continue;
+            var outDay = {};
+            var hasEntry = false;
+            PRODUCT_CATALOG.forEach(function(p) {
+              var v = dayObj[p.id];
+              if (v !== undefined && v !== null && v !== '' && !isNaN(Number(v))) {
+                var num = Math.max(0, Number(v));
+                if (isFinite(num)) { outDay[p.id] = num; hasEntry = true; }
+              }
+            });
+            if (hasEntry) cleanHist[d] = outDay;
+          }
+          return cleanHist;
+        })(st.stockHistory),
         depotId: getDepotById(st.depotId) ? st.depotId : null,
         orderMode: (function(rawMode, rawFirm) {
           if (rawMode !== 'strict' || !rawFirm || typeof rawFirm !== 'object') return 'auto';
@@ -2427,23 +2632,7 @@
     if (view !== 'GROUP' && !stList.some(function(x) { return x.id === view; })) {
       view = stList[0].id;
     }
-    var s = raw.settings || {};
-    var pickStationParam = function(key, fallback) {
-      var counts = {}, bestVal = fallback, bestCnt = 0;
-      raw.stations.forEach(function(st) {
-        if (st && st[key] !== undefined && st[key] !== null && !isNaN(Number(st[key]))) {
-          var v = Number(st[key]);
-          var k = String(v);
-          counts[k] = (counts[k] || 0) + 1;
-          if (counts[k] > bestCnt) { bestCnt = counts[k]; bestVal = v; }
-        }
-      });
-      return bestVal;
-    };
-    var growthVal = (s.growthPct !== undefined && !isNaN(Number(s.growthPct))) ? Number(s.growthPct) : pickStationParam('promoGrowthPct', 10);
-    var eligVal = (s.eligiblePct !== undefined && !isNaN(Number(s.eligiblePct))) ? Number(s.eligiblePct) : pickStationParam('eligibleSharePct', 90);
-    var safetyVal = (s.safetyDays !== undefined && !isNaN(Number(s.safetyDays))) ? Number(s.safetyDays) : pickStationParam('safetyDays', 0.5);
-    var stockUpVal = (s.stockUpPct !== undefined && !isNaN(Number(s.stockUpPct))) ? Number(s.stockUpPct) : 90;
+
     return {
       stockDateIdx: idx,
       activeView: view,
@@ -2532,6 +2721,178 @@
       }
     }
     return shares;
+  }
+
+  function getStationGrowthPct(st, settings) {
+    if (st && st.growthPct !== undefined && st.growthPct !== null && st.growthPct !== '' && !isNaN(Number(st.growthPct))) {
+      return Math.min(200, Math.max(0, Number(st.growthPct)));
+    }
+    if (settings && settings.growthPct !== undefined && settings.growthPct !== null && !isNaN(Number(settings.growthPct))) {
+      return Math.min(200, Math.max(0, Number(settings.growthPct)));
+    }
+    return DEFAULT_GROWTH_PCT;
+  }
+
+  function recordStockSnapshot(st, dayIdx, pidFilter) {
+    if (!st || dayIdx < 0 || dayIdx > 10) return;
+    if (!st.stockHistory || typeof st.stockHistory !== 'object') st.stockHistory = {};
+    if (pidFilter) {
+      var pObj = st.products && st.products[pidFilter];
+      if (!pObj) return;
+      if (!st.stockHistory[dayIdx]) st.stockHistory[dayIdx] = {};
+      st.stockHistory[dayIdx][pidFilter] = Math.max(0, Number(pObj.stock) || 0);
+      return;
+    }
+    var daySnap = st.stockHistory[dayIdx] || {};
+    PRODUCT_CATALOG.forEach(function(p) {
+      var pd = st.products && st.products[p.id];
+      if (pd && pd.enabled) {
+        daySnap[p.id] = Math.max(0, Number(pd.stock) || 0);
+      }
+    });
+    if (Object.keys(daySnap).length > 0) {
+      st.stockHistory[dayIdx] = daySnap;
+    }
+  }
+
+  /* Strict Safe Mode Automatic Growth Prediction Engine
+     - Zero extra user input: derives actual sales from morning stockHistory[t] + firmOrders[t] - stockHistory[t+1]
+     - Uses EWMA (alpha=0.65) + Bayesian shrinkage (lambda=1.0) toward fixed prior (+30%) so Apply is idempotent
+     - Strict Safe Mode: returns predictedPct = null (never mock/fallback) if real promo observations are missing/invalid */
+  function computeGrowthPrediction(st, dateIdx) {
+    var regActive = [];
+    var sumDailyReg = 0;
+    PRODUCT_CATALOG.forEach(function(p) {
+      if (!p.promoEligible) return;
+      var pd = st && st.products && st.products[p.id];
+      if (!pd || !pd.enabled) return;
+      var d = Math.max(0, Number(pd.avgDaily) || 0);
+      if (d > 0) {
+        regActive.push({ id: p.id, name: p.name, daily: d });
+        sumDailyReg += d;
+      }
+    });
+
+    // Signal 1: Structural baseline ratio from OR 5-day POS quota base vs normal 5-day sales
+    var baselinePct = null;
+    var bp = st ? (Math.max(0, Number(st.basePos5Day) || 0)) : 0;
+    if (sumDailyReg > 0 && bp > 0) {
+      var rawBase = ((bp / (sumDailyReg * 5)) - 1) * 100;
+      if (isFinite(rawBase) && rawBase > 0) {
+        baselinePct = Math.round(rawBase * 10) / 10;
+      }
+    }
+
+    // Signal 2: Self-learning promo observations (sales days t=4..8 -> 30 Dec..3 Jan)
+    var hist = (st && st.stockHistory && typeof st.stockHistory === 'object') ? st.stockHistory : {};
+    var validObs = [];
+    var skipped = [];
+    var maxObsDay = Math.min(8, dateIdx - 1);
+
+    if (sumDailyReg > 0 && maxObsDay >= 4) {
+      for (var t = 4; t <= maxObsDay; t++) {
+        var sPrev = hist[t];
+        var sCurr = hist[t + 1];
+        if (!sPrev || !sCurr) {
+          skipped.push({ dayIdx: t, label: DATES[t].short, reason: 'ไม่มีข้อมูลสต็อกเช้าครบทั้ง 2 วัน' });
+          continue;
+        }
+        var dayValid = true;
+        var dayErr = '';
+        var obsTotalSales = 0;
+        for (var j = 0; j < regActive.length; j++) {
+          var item = regActive[j];
+          var sv0 = sPrev[item.id];
+          var sv1 = sCurr[item.id];
+          if (sv0 === undefined || sv0 === null || sv1 === undefined || sv1 === null || isNaN(Number(sv0)) || isNaN(Number(sv1))) {
+            dayValid = false;
+            dayErr = 'สต็อกเช้า ' + item.name + ' ไม่ครบ';
+            break;
+          }
+          var deliv = (st.firmOrders && st.firmOrders[item.id] && st.firmOrders[item.id][t])
+            ? Math.max(0, Number(st.firmOrders[item.id][t]) || 0)
+            : 0;
+          var actualSales = Number(sv0) + deliv - Number(sv1);
+          if (actualSales <= 0) {
+            dayValid = false;
+            dayErr = 'ข้อมูลรับรถวันที่ ' + DATES[t].short + ' ยังไม่ครบหรือสต็อกไม่ลด';
+            break;
+          }
+          if (actualSales > item.daily * 6) {
+            dayValid = false;
+            dayErr = 'ยอดขายคำนวณวันที่ ' + DATES[t].short + ' สูงผิดปกติ (' + item.name + ')';
+            break;
+          }
+          obsTotalSales += actualSales;
+        }
+        if (!dayValid) {
+          skipped.push({ dayIdx: t, label: DATES[t].short, reason: dayErr });
+          continue;
+        }
+        var obsGrowth = ((obsTotalSales / sumDailyReg) - 1) * 100;
+        if (!isFinite(obsGrowth)) {
+          skipped.push({ dayIdx: t, label: DATES[t].short, reason: 'คำนวณอัตราเติบโตไม่ได้' });
+          continue;
+        }
+        validObs.push({
+          dayIdx: t,
+          label: DATES[t].short,
+          actualSales: Math.round(obsTotalSales),
+          dailyRef: Math.round(sumDailyReg),
+          growthPct: Math.round(obsGrowth * 10) / 10
+        });
+      }
+    }
+
+    if (validObs.length > 0) {
+      var ewma = validObs[0].growthPct;
+      for (var k = 1; k < validObs.length; k++) {
+        ewma = PRED_EWMA_ALPHA * validObs[k].growthPct + (1 - PRED_EWMA_ALPHA) * ewma;
+      }
+      var n = validObs.length;
+      var wObs = n / (n + PRED_SHRINK_LAMBDA);
+      var wPrior = PRED_SHRINK_LAMBDA / (n + PRED_SHRINK_LAMBDA);
+      var rawPred = wObs * ewma + wPrior * DEFAULT_GROWTH_PCT;
+      var predRounded = Math.min(200, Math.max(0, Math.round(rawPred)));
+      return {
+        status: 'live',
+        predictedPct: predRounded,
+        rawEwmaPct: Math.round(ewma * 10) / 10,
+        priorPct: DEFAULT_GROWTH_PCT,
+        obsCount: n,
+        obsWeightPct: Math.round(wObs * 100),
+        baselinePct: baselinePct,
+        sumDailyReg: sumDailyReg,
+        observations: validObs,
+        skipped: skipped,
+        reason: null
+      };
+    }
+
+    var safeReason = null;
+    if (sumDailyReg <= 0) {
+      safeReason = 'กรอกขายเฉลี่ย/วัน เพื่อเปิดใช้พยากรณ์';
+    } else if (skipped.length > 0) {
+      safeReason = skipped[skipped.length - 1].reason;
+    } else if (dateIdx <= 4) {
+      safeReason = 'รอข้อมูลจริงช่วงโปรฯ (เริ่ม 31 ธ.ค.)';
+    } else {
+      safeReason = 'บันทึกสต็อกเช้าทุกวันเพื่อคำนวณแนวโน้มจริง';
+    }
+
+    return {
+      status: baselinePct !== null ? 'baseline' : 'insufficient',
+      predictedPct: null,
+      rawEwmaPct: null,
+      priorPct: DEFAULT_GROWTH_PCT,
+      obsCount: 0,
+      obsWeightPct: 0,
+      baselinePct: baselinePct,
+      sumDailyReg: sumDailyReg,
+      observations: [],
+      skipped: skipped,
+      reason: safeReason
+    };
   }
 
   function getProductFirmArray(st, pid, dateIdx) {
@@ -2856,7 +3217,13 @@
           for (var fd = dateIdx; fd <= 10; fd++) allF[fd] = 0;
         }
       }
-      var calc = calculateProduct(data, meta, dateIdx, settings, allF, isStrict, hasPastP1, hasPastP2);
+      var stSettings = {
+        growthPct: getStationGrowthPct(st, settings),
+        eligiblePct: settings.eligiblePct,
+        safetyDays: settings.safetyDays,
+        stockUpPct: settings.stockUpPct
+      };
+      var calc = calculateProduct(data, meta, dateIdx, stSettings, allF, isStrict, hasPastP1, hasPastP2);
       rows.push({ meta: meta, data: data, calc: calc });
     });
 
@@ -3076,6 +3443,7 @@
       totReg: totReg,
       totFirm: totFirm,
       snap: snap,
+      growthPct: getStationGrowthPct(st, settings),
       isStrict: isStrict,
       hasPastP1: hasPastP1,
       hasPastP2: hasPastP2,
@@ -3368,10 +3736,17 @@
       totFirm: { pre29: 0, d29: 0, d30_31: 0, p2: 0, d4: 0, d5: 0, total: 0 },
       closedWarnStations: [],
       hasPremium: false, ullageWarnList: [],
+      sumDailyReg: 0, sumPromoDailyReg: 0, weightedGrowthPct: null,
       snap: { stockStart: 0, stockEnd28: 0, stockEnd29: 0, stockEnd31: 0, stockEnd3: 0, stockEnd4: 0, stockEnd5: 0 }
     };
     state.stations.forEach(function(st) {
       var r = calculateStation(st, dateIdx, settings);
+      r.rows.forEach(function(it) {
+        if (it.meta.promoEligible && it.calc.daily > 0) {
+          agg.sumDailyReg += it.calc.daily;
+          agg.sumPromoDailyReg += it.calc.promoDaily;
+        }
+      });
       if (r.hasPremium) agg.hasPremium = true;
       if (r.ullageWarnList.length > 0) {
         agg.ullageWarnList.push(st.name + ' (' + r.ullageWarnList.join(', ') + ')');
@@ -3415,6 +3790,9 @@
       agg.snap.stockEnd4 += r.snap.stockEnd4;
       agg.snap.stockEnd5 += r.snap.stockEnd5;
     });
+    agg.weightedGrowthPct = agg.sumDailyReg > 0
+      ? Math.round(((agg.sumPromoDailyReg / agg.sumDailyReg) - 1) * 1000) / 10
+      : null;
     return agg;
   }
 
@@ -3434,6 +3812,7 @@
   var elDesktopWrap = document.getElementById('desktopTableWrap');
   var elMobileWrap = document.getElementById('mobileCardsWrap');
   var elBtnProducts = document.getElementById('btnProducts');
+  var elGrowthStrip = document.getElementById('growthStrip');
   var elDetailsLiveTable = document.getElementById('detailsLiveTable');
   var elToast = document.getElementById('toast');
   var elSandboxBanner = document.getElementById('sandboxBanner');
@@ -3468,6 +3847,9 @@
   }
 
   function handleSaveClick() {
+    state.stations.forEach(function(stS) {
+      recordStockSnapshot(stS, state.stockDateIdx, null);
+    });
     if (storageTier !== 'local') {
       persistState(state);
       document.getElementById('sandboxNotice').style.display = 'block';
@@ -3599,6 +3981,113 @@
     return '<span class="cell-stack"><span><span class="val-strong">' + fmtInt(calc.order5) + '</span>' + warnHtml + '</span><span class="cell-sub ' + subCls + '">' + subText + '</span></span>';
   }
 
+  function getSliderFillBg(pctVal) {
+    var clamped = Math.min(100, Math.max(0, Number(pctVal) || 0));
+    return 'linear-gradient(to right, #0F172A 0%, #0F172A ' + clamped + '%, #CBD5E1 ' + clamped + '%, #CBD5E1 100%)';
+  }
+
+  function buildGrowthPredHtml(st, curG, pred) {
+    if (pred.status === 'live') {
+      var isMatched = Math.round(curG) === pred.predictedPct;
+      var applyHtml = isMatched
+        ? '<span style="color:var(--text-muted); font-weight:500;">(ตรงแนวโน้มแล้ว)</span>'
+        : '<button type="button" class="gs-apply-btn is-live" data-gs-apply="' + pred.predictedPct + '">ใช้ +' + pred.predictedPct + '%</button>';
+      return '<span class="gs-pred-txt is-live">แนวโน้มจริง +' + pred.predictedPct + '% (' + pred.obsCount + ' วัน)</span>' + applyHtml;
+    }
+    if (pred.status === 'baseline' && pred.baselinePct !== null) {
+      var bRound = Math.round(pred.baselinePct);
+      var bMatched = Math.round(curG) === bRound;
+      var bBtn = bMatched
+        ? ''
+        : '<button type="button" class="gs-apply-btn" data-gs-apply="' + bRound + '">ใช้ +' + bRound + '%</button>';
+      return '<span class="gs-pred-txt is-base">ฐาน 5 วัน OR +' + pred.baselinePct + '%</span>' + bBtn;
+    }
+    return '<span class="gs-pred-txt">' + escHtml(pred.reason || 'รอข้อมูลจริงช่วงโปรฯ') + '</span>';
+  }
+
+  function renderGrowthStrip() {
+    if (!elGrowthStrip) return;
+    var idx = state.stockDateIdx;
+    var s = state.settings;
+    if (state.activeView === 'GROUP') {
+      var g = calculateGroupSummary(idx, s);
+      var wgTxt = g.weightedGrowthPct !== null ? ('+' + g.weightedGrowthPct + '%') : '—';
+      var liveStations = 0;
+      state.stations.forEach(function(st) {
+        if (computeGrowthPrediction(st, idx).status === 'live') liveStations++;
+      });
+      elGrowthStrip.innerHTML =
+        '<div class="gs-left">' +
+          '<span class="gs-label">คาดการณ์ยอดขายช่วงโปรฯ เฉลี่ยกลุ่ม:</span>' +
+          '<span class="gs-val" style="min-width:auto;">' + wgTxt + '</span>' +
+          '<span class="gs-daily-est">' + (g.sumPromoDailyReg > 0 ? ('~' + fmtInt(g.sumPromoDailyReg) + ' ล./วัน') : '') + '</span>' +
+        '</div>' +
+        '<div class="gs-right">' +
+          '<span class="gs-pred-txt">' + (liveStations > 0 ? ('มีแนวโน้มจริง ' + liveStations + '/' + state.stations.length + ' สถานี · ') : '') + 'ปรับแยกรายสถานีได้ในแท็บแต่ละสาขา</span>' +
+        '</div>';
+      return;
+    }
+
+    var st = getActiveStation();
+    var curG = getStationGrowthPct(st, s);
+    var res = calculateStation(st, idx, s);
+    var sumPromoReg = 0;
+    res.rows.forEach(function(it) {
+      if (it.meta.promoEligible && it.calc.promoDaily > 0) sumPromoReg += it.calc.promoDaily;
+    });
+    var sliderVal = Math.min(100, Math.max(0, Math.round(curG)));
+    var presets = [15, 30, 50];
+    var pillHtml = presets.map(function(pv) {
+      var act = Math.abs(curG - pv) < 0.01 ? ' active' : '';
+      return '<button type="button" class="gs-pill' + act + '" data-gs-preset="' + pv + '">+' + pv + '%</button>';
+    }).join('');
+    var pred = computeGrowthPrediction(st, idx);
+
+    elGrowthStrip.innerHTML =
+      '<div class="gs-left">' +
+        '<label class="gs-label" for="growthSlider">คาดการณ์ยอดขายโปรฯ</label>' +
+        '<div class="gs-slider-wrap">' +
+          '<input type="range" id="growthSlider" class="gs-slider" min="0" max="100" step="5" value="' + sliderVal + '" style="background:' + getSliderFillBg(sliderVal) + '" aria-label="ปรับอัตราเติบโตยอดขายช่วงโปรฯ">' +
+          '<span id="gsValReadout" class="gs-val">+' + fmtDec(curG) + '%</span>' +
+        '</div>' +
+        '<div class="gs-presets">' + pillHtml + '</div>' +
+        '<span id="gsDailyEst" class="gs-daily-est">' + (sumPromoReg > 0 ? ('~' + fmtInt(sumPromoReg) + ' ล./วัน') : '') + '</span>' +
+      '</div>' +
+      '<div id="gsPredWrap" class="gs-right">' + buildGrowthPredHtml(st, curG, pred) + '</div>';
+  }
+
+  function updateGrowthStripLive() {
+    if (!elGrowthStrip || state.activeView === 'GROUP') return;
+    var st = getActiveStation();
+    var curG = getStationGrowthPct(st, state.settings);
+    var sliderEl = document.getElementById('growthSlider');
+    var readoutEl = document.getElementById('gsValReadout');
+    var estEl = document.getElementById('gsDailyEst');
+    var predWrap = document.getElementById('gsPredWrap');
+    if (sliderEl) {
+      var sVal = Math.min(100, Math.max(0, Math.round(curG)));
+      if (Number(sliderEl.value) !== sVal) sliderEl.value = String(sVal);
+      sliderEl.style.background = getSliderFillBg(sVal);
+    }
+    if (readoutEl) readoutEl.textContent = '+' + fmtDec(curG) + '%';
+    elGrowthStrip.querySelectorAll('.gs-pill[data-gs-preset]').forEach(function(btn) {
+      var pv = Number(btn.getAttribute('data-gs-preset'));
+      btn.classList.toggle('active', Math.abs(curG - pv) < 0.01);
+    });
+    if (estEl) {
+      var res = calculateStation(st, state.stockDateIdx, state.settings);
+      var sumPromoReg = 0;
+      res.rows.forEach(function(it) {
+        if (it.meta.promoEligible && it.calc.promoDaily > 0) sumPromoReg += it.calc.promoDaily;
+      });
+      estEl.textContent = sumPromoReg > 0 ? ('~' + fmtInt(sumPromoReg) + ' ล./วัน') : '';
+    }
+    if (predWrap) {
+      var pred = computeGrowthPrediction(st, state.stockDateIdx);
+      predWrap.innerHTML = buildGrowthPredHtml(st, curG, pred);
+    }
+  }
+
   function renderMainWorkspace() {
     var idx = state.stockDateIdx;
     var s = state.settings;
@@ -3652,6 +4141,7 @@
         '<td class="' + (g.netRefund >= 0 ? 'val-emerald' : 'val-amber') + '">' + (g.netRefund >= 0 ? '+฿' : '-฿') + fmtInt(Math.abs(g.netRefund)) + '</td>' +
         '</tr></tfoot></table>';
       elMobileWrap.innerHTML = mCards;
+      renderGrowthStrip();
       renderDetailsTable();
       return;
     }
@@ -3728,6 +4218,8 @@
       '</tr></thead><tbody>' + tbody + '</tbody><tfoot>' + tfoot + '</tfoot></table>';
 
     elMobileWrap.innerHTML = mHtml;
+    renderGrowthStrip();
+    updateGrowthStripLive();
     renderDetailsTable();
     updateDepotButtonLabel();
   }
@@ -3932,9 +4424,13 @@
       closedNote = r.dispatchAlerts.closedDays.length > 0 ? ('คำเตือนคลังปิด (' + (dp ? dp.name : 'คลังหลัก') + '): มีแผนรับน้ำมันวันที่ ' + r.dispatchAlerts.closedDays.join(', ')) : '';
     }
 
+    var tlGrowthPct = isGroup
+      ? (g.weightedGrowthPct !== null ? g.weightedGrowthPct : s.growthPct)
+      : getStationGrowthPct(st, s);
+    var tlPred = isGroup ? null : computeGrowthPrediction(st, idx);
     document.getElementById('tlSubtitle').textContent = titleStr;
     document.getElementById('tlFootParams').textContent =
-      'โต +' + s.growthPct + '% · 1–400 ล. ' + s.eligiblePct + '% · Safety ' + s.safetyDays + ' วัน · เพดานหลุม ' + s.stockUpPct + '%';
+      'โต +' + tlGrowthPct + '%' + (isGroup ? ' (เฉลี่ย)' : '') + ' · 1–400 ล. ' + s.eligiblePct + '% · Safety ' + s.safetyDays + ' วัน · เพดานหลุม ' + s.stockUpPct + '%';
 
     var btnToggleAll = document.getElementById('btnToggleAllTl');
     btnToggleAll.textContent = 'ขยายทั้งหมด';
@@ -4031,10 +4527,15 @@
         capTag: overP1 > 0 ? '<div class="tl-cap-tag"><span class="tl-cap-dot"></span>เกินโควตา ' + fmtInt(overP1) + ' ล.</div>' : '',
         rationale: isStrictMode
           ? 'โหมดจำลองยอดสั่งจริง: ใช้ปริมาณรับน้ำมันรายวันจากแผนสั่งลงรถ 100% เพื่อตรวจสอบการเก็บโควตาช่วง 1 (60%) และฟิสิกส์หลุมน้ำมันจริง'
-          : 'ช่วงโปรโมชัน POS ลด 1.00 บ./ลิตร (เติบโต +' + s.growthPct + '%) ระบบ Quota-First Optimizer จะให้ความสำคัญกับการเติมโควตาทั้ง 2 ช่วงให้เต็ม 100% เป็นลำดับแรก (ภายใต้เพดานหลุม ' + s.stockUpPct + '%) โดยดึงส่วนเกินช่วง 2 และพื้นที่หลุมหลังโปรฯ มาเติมโควตาช่วง 1 โดยไม่เขียนทับยอดสั่งจริง',
+          : 'ช่วงโปรโมชัน POS ลด 1.00 บ./ลิตร (เติบโต +' + tlGrowthPct + '%' + (isGroup ? ' เฉลี่ยกลุ่ม' : '') + ') ระบบ Quota-First Optimizer จะให้ความสำคัญกับการเติมโควตาทั้ง 2 ช่วงให้เต็ม 100% เป็นลำดับแรก (ภายใต้เพดานหลุม ' + s.stockUpPct + '%) โดยดึงส่วนเกินช่วง 2 และพื้นที่หลุมหลังโปรฯ มาเติมโควตาช่วง 1 โดยไม่เขียนทับยอดสั่งจริง',
         formula: (isStrictMode
-          ? 'PromoDaily = round(Daily × (1 + ' + s.growthPct + '%))\nOrder_30_31 = Σ FirmOrders(30–31 ธ.ค.)'
-          : 'PromoDaily = round(Daily × (1 + ' + s.growthPct + '%))\nOrder_30_31 = Firm + max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_29 − Firm) + PullForward') +
+          ? 'PromoDaily = round(Daily × (1 + ' + tlGrowthPct + '%))\nOrder_30_31 = Σ FirmOrders(30–31 ธ.ค.)'
+          : 'PromoDaily = round(Daily × (1 + ' + tlGrowthPct + '%))\nOrder_30_31 = Firm + max(0, SafetyStock + (วันคงเหลือ × PromoDaily) − StockEnd_29 − Firm) + PullForward') +
+          (tlPred && tlPred.status === 'live'
+            ? ('\n• พยากรณ์ EWMA (' + tlPred.obsCount + ' วันจริง, α=0.65, λ=1.0): Raw=' + tlPred.rawEwmaPct + '% → แนะนำ +' + tlPred.predictedPct + '% (น้ำหนักข้อมูลจริง ' + tlPred.obsWeightPct + '% / Prior +' + tlPred.priorPct + '%)')
+            : (tlPred && tlPred.baselinePct !== null
+              ? ('\n• สัญญาณฐาน 5 วัน OR เทียบวันขายปกติ: +' + tlPred.baselinePct + '% (พยากรณ์จริงช่วงโปรฯ: NULL · ' + tlPred.reason + ')')
+              : (tlPred ? ('\n• พยากรณ์แนวโน้มจริง: NULL (' + tlPred.reason + ')') : ''))) +
           firmLine(d30_31, firmObj.d30_31) +
           '\n• เทียบโควตาช่วง 1 (เกรดมาตรฐาน): ' + fmtInt(p1Reg) + ' / ' + fmtInt(cap1) + ' ล. (' + p1Pct + '%)',
         note: p1Note,
@@ -4699,7 +5200,7 @@
       '.disc{margin-top:16px;padding-top:10px;border-top:1px solid #E2E8F0;font-size:10px;color:#64748B;line-height:1.5;}' +
       '@media print{.print-tip{display:none!important;}body{padding:0;}}</style></head><body>' +
       '<div class="print-tip"><span>บน iPhone / iPad: กดปุ่มแชร์ (Share) &gt; พิมพ์ (Print) หรือบันทึกเป็น PDF</span><button class="btn-p" onclick="window.print()">พิมพ์ / บันทึก PDF</button></div>' +
-      '<div class="bar"><div><div class="title">ADP SmartFuel Planner — ' + escHtml(titleText) + '</div><div class="meta">สต็อกเช้า: ' + dateLbl + ' · ยอดขายโปรฯ +' + s.growthPct + '% · เพดานหลุม ' + s.stockUpPct + '%' + metaExtra + '</div></div><div class="meta">พิมพ์เมื่อ: ' + new Date().toLocaleString('th-TH') + '</div></div>' +
+      '<div class="bar"><div><div class="title">ADP SmartFuel Planner — ' + escHtml(titleText) + '</div><div class="meta">สต็อกเช้า: ' + dateLbl + ' · ยอดขายโปรฯ ' + (isGroup ? (function(){ var gP = calculateGroupSummary(idx, s); return gP.weightedGrowthPct !== null ? ('+' + gP.weightedGrowthPct + '% เฉลี่ย') : '—'; })() : ('+' + getStationGrowthPct(activeSt, s) + '%')) + ' · เพดานหลุม ' + s.stockUpPct + '%' + metaExtra + '</div></div><div class="meta">พิมพ์เมื่อ: ' + new Date().toLocaleString('th-TH') + '</div></div>' +
       temp.innerHTML +
       dispatchPrintHtml +
       '<div class="settle-box">' + settleHtml + '</div>' +
@@ -4723,12 +5224,12 @@
     var dateLbl = DATES[idx].short;
     var lines = [];
     if (state.activeView === 'GROUP') {
-      lines.push(['สถานี', 'คลังหลัก', 'โหมด', 'โควตา 60%', 'โควตา 40%', 'ก่อน 29', '29 ธ.ค.', '30-31 ธ.ค.', '1-3 ม.ค.', '4 ม.ค.', '5 ม.ค.', 'รับจริงรวม', 'เคลียร์ ก.พ. 70'].join(','));
+      lines.push(['สถานี', 'คลังหลัก', 'โหมด', 'โควตา 60%', 'โควตา 40%', 'ก่อน 29', '29 ธ.ค.', '30-31 ธ.ค.', '1-3 ม.ค.', '4 ม.ค.', '5 ม.ค.', 'รับจริงรวม', 'เคลียร์ ก.พ. 70', 'Growth (%)'].join(','));
       state.stations.forEach(function(st) {
         var c = calculateStation(st, idx, state.settings);
         var dp = getDepotById(st.depotId);
         var modeLbl = c.isStrict ? 'ตามคิวรถจริง' : 'เติมส่วนขาดอัตโนมัติ';
-        lines.push(['"' + st.name.replace(/"/g, '""') + '"', '"' + (dp ? dp.name : '') + '"', '"' + modeLbl + '"', st.capP1, st.capP2, c.totAll.pre29, c.totAll.d29, c.totAll.d30_31, c.totAll.p2, c.totAll.d4, c.totAll.d5, c.totFirm.total, c.netRefund].join(','));
+        lines.push(['"' + st.name.replace(/"/g, '""') + '"', '"' + (dp ? dp.name : '') + '"', '"' + modeLbl + '"', st.capP1, st.capP2, c.totAll.pre29, c.totAll.d29, c.totAll.d30_31, c.totAll.p2, c.totAll.d4, c.totAll.d5, c.totFirm.total, c.netRefund, getStationGrowthPct(st, state.settings)].join(','));
       });
     } else {
       var st = getActiveStation();
@@ -4803,7 +5304,16 @@
   }
 
   function openSettingsModal() {
-    document.getElementById('setGrowth').value = state.settings.growthPct;
+    var gLbl = document.getElementById('setGrowthLabel');
+    if (state.activeView === 'GROUP') {
+      var gInfo = calculateGroupSummary(state.stockDateIdx, state.settings);
+      if (gLbl) gLbl.textContent = 'อัตราเติบโตยอดขายช่วงโปรฯ (% · ใช้กับทุกสถานี)';
+      document.getElementById('setGrowth').value = gInfo.weightedGrowthPct !== null ? gInfo.weightedGrowthPct : state.settings.growthPct;
+    } else {
+      var st = getActiveStation();
+      if (gLbl) gLbl.textContent = 'อัตราเติบโตยอดขายช่วงโปรฯ (% · เฉพาะ ' + st.name + ')';
+      document.getElementById('setGrowth').value = getStationGrowthPct(st, state.settings);
+    }
     document.getElementById('setEligible').value = state.settings.eligiblePct;
     document.getElementById('setSafetyDays').value = state.settings.safetyDays;
     document.getElementById('setStockUp').value = state.settings.stockUpPct;
@@ -4914,7 +5424,7 @@
       getActiveStation().name = name;
     } else {
       var bp = parseCleanNum(document.getElementById('inputStationBasePos').value, true);
-      var newSt = createStation(name, bp);
+      var newSt = createStation(name, bp, DEFAULT_GROWTH_PCT);
       state.stations.push(newSt);
       state.activeView = newSt.id;
     }
@@ -4972,6 +5482,9 @@
     var st = getActiveStation();
     var val = parseCleanNum(stripped, false);
     st.products[pid][field] = val;
+    if (field === 'stock') {
+      recordStockSnapshot(st, state.stockDateIdx, pid);
+    }
 
     var otherSel = inp.closest('.mobile-cards') ? '.desktop-table-wrap' : '.mobile-cards';
     var other = document.querySelector(otherSel + ' input[data-pid="' + pid + '"][data-field="' + field + '"]');
@@ -4996,6 +5509,35 @@
     inp.value = fmtInt(st.products[pid][field]);
   }
 
+  if (elGrowthStrip) {
+    elGrowthStrip.addEventListener('input', function(e) {
+      if (e.target.id !== 'growthSlider' || state.activeView === 'GROUP') return;
+      var val = Math.min(200, Math.max(0, Number(e.target.value) || 0));
+      getActiveStation().growthPct = val;
+      persistState(state);
+      updateLiveMetricsWithoutBlur();
+    });
+    elGrowthStrip.addEventListener('click', function(e) {
+      if (state.activeView === 'GROUP') return;
+      var presetBtn = e.target.closest('[data-gs-preset]');
+      if (presetBtn) {
+        var pv = Math.min(200, Math.max(0, Number(presetBtn.getAttribute('data-gs-preset')) || 0));
+        getActiveStation().growthPct = pv;
+        persistState(state);
+        updateLiveMetricsWithoutBlur();
+        return;
+      }
+      var applyBtn = e.target.closest('[data-gs-apply]');
+      if (applyBtn) {
+        var av = Math.min(200, Math.max(0, Number(applyBtn.getAttribute('data-gs-apply')) || 0));
+        getActiveStation().growthPct = av;
+        persistState(state);
+        updateLiveMetricsWithoutBlur();
+        showToast('ปรับอัตราเติบโตของ ' + getActiveStation().name + ' เป็น +' + av + '% แล้ว');
+      }
+    });
+  }
+
   [elDesktopWrap, elMobileWrap].forEach(function(wrap) {
     wrap.addEventListener('input', handleProductInput);
     wrap.addEventListener('focusin', handleProductFocusIn);
@@ -5014,7 +5556,13 @@
   });
 
   document.getElementById('btnSaveSettings').addEventListener('click', function() {
-    state.settings.growthPct = Math.min(200, Math.max(0, parseCleanNum(document.getElementById('setGrowth').value, true)));
+    var gNew = Math.min(200, Math.max(0, parseCleanNum(document.getElementById('setGrowth').value, true)));
+    if (state.activeView === 'GROUP') {
+      state.settings.growthPct = gNew;
+      state.stations.forEach(function(st) { st.growthPct = gNew; });
+    } else {
+      getActiveStation().growthPct = gNew;
+    }
     state.settings.eligiblePct = Math.min(100, Math.max(0, parseCleanNum(document.getElementById('setEligible').value, true)));
     state.settings.safetyDays = Math.min(5, Math.max(0, parseCleanNum(document.getElementById('setSafetyDays').value, true)));
     state.settings.stockUpPct = Math.min(100, Math.max(50, parseCleanNum(document.getElementById('setStockUp').value, true)));
